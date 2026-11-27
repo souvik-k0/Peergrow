@@ -1,0 +1,244 @@
+<!-- V2 Clean Dashboard Fix - 3:58 PM -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Peergrow Admin - System Overview</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/admin" class="active">📊 Overview</a>
+                <a href="/admin/users">👥 User Management</a>
+                <a href="/admin/deposits">💰 Deposits</a>
+                <a href="/admin/withdrawals">💸 Withdrawals</a>
+                <a href="/admin/buddy">🤝 Wealth Buddy</a>
+                <a href="/admin/income">📈 Daily Income</a>
+                <a href="/admin/transactions">📝 Transactions</a>
+                <a href="/profile.html">👤 My Profile</a>
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <div class="flex items-center gap-4">
+                    <h1>Dashboard Overview</h1>
+                </div>
+                <div class="user-profile">
+                    <div class="text-right">
+                        <div id="admin-name" style="font-weight: 600;">Admin</div>
+                        <div id="admin-email" style="font-size: 0.8rem; color: var(--gray);">admin@peergrow.com</div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="stats-grid" id="stats-container">
+                <!-- Skeleton Loader -->
+                <div class="glass-card stat-card">
+                    <h4>Total Users</h4>
+                    <div class="value">...</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h4>Wallet Balance</h4>
+                    <div class="value">...</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h4>Pending Deposits</h4>
+                    <div class="value">...</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h4>Pending Withdrawals</h4>
+                    <div class="value">...</div>
+                </div>
+            </div>
+
+            <div class="glass-card" style="margin-bottom: 2rem; border-left: 4px solid var(--primary);">
+                <h3>Single-Use Invite Link</h3>
+                <p style="font-size: 0.9rem; color: var(--gray); margin-bottom: 1rem;">Generate a unique link for a new member. This link expires after one use.</p>
+                <div class="invite-row">
+                    <input type="text" id="referral-link" readonly placeholder="Click Generate to create a link...">
+                    <button class="btn-primary" onclick="generateInvite()" style="white-space: nowrap;">Generate Link</button>
+                    <button class="btn-outline" onclick="copyLink()">Copy</button>
+                </div>
+            </div>
+
+
+
+            <div class="glass-card">
+                <div class="flex justify-between items-center mb-4">
+                    <h3>Recent Transactions</h3>
+                    <a href="/admin/transactions" style="color: var(--primary); font-size: 0.9rem;">View All</a>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Description</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-tx-table">
+                            <!-- JS Injection -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Robust Async Guard
+        async function checkAccess() {
+            if (!auth.isAuthenticated()) {
+                window.location.href = '../login.html';
+                return;
+            }
+            
+            // Try to use local first, but verify if it's superadmin
+            let user = auth.getUser();
+            if (!user || user.role !== 'superadmin') {
+                // One final try: refresh from server in case of sync delay
+                user = await auth.refreshUser();
+                if (!user || user.role !== 'superadmin') {
+                    window.location.href = '../login.html';
+                }
+            }
+        }
+        checkAccess();
+
+        async function loadDashboard() {
+            try {
+                const user = await auth.refreshUser(); // Refresh to get latest profile
+                document.getElementById('admin-name').innerText = user.name || 'Admin';
+                document.getElementById('admin-email').innerText = user.email || 'peergrow.saikat@gmail.com';
+
+
+                const data = await api.get('/admin/stats');
+                if (data.error) throw new Error(data.error);
+
+                const { stats } = data;
+                
+                // Update Stats
+                const statsHtml = `
+                    <div class="glass-card stat-card">
+                        <h4>Total Users</h4>
+                        <div class="value">${stats.totalUsers}</div>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;">
+                            <span style="background: rgba(34,197,94,0.12); color: #16a34a; font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 99px;">L1 &nbsp;${stats.totalMembers}</span>
+                            <span style="background: rgba(59,130,246,0.12); color: #2563eb; font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 99px;">L2 &nbsp;${stats.totalSubMembers}</span>
+                            <span style="background: rgba(168,85,247,0.12); color: #7c3aed; font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 99px;">Ind L1 &nbsp;${stats.totalIndependent}</span>
+                            <span style="background: rgba(236,72,153,0.12); color: #be185d; font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 99px;">Ind L2 &nbsp;${stats.totalIndMember || 0}</span>
+                        </div>
+                    </div>
+                    <div class="glass-card stat-card">
+                        <h4>Platform Balance</h4>
+                        <div class="value">$${parseFloat(stats.platformBalance || 0).toFixed(2)}</div>
+                        <div style="font-size: 0.8rem; color: var(--gray); margin-top: 5px;">Total Deposits minus Withdrawals</div>
+                    </div>
+                    <div class="glass-card stat-card">
+                        <h4>Admin Wallet</h4>
+                        <div class="value" style="color: var(--success);">$${parseFloat(stats?.adminWalletBalance || 0).toFixed(2)}</div>
+                        <div style="font-size: 0.8rem; color: var(--gray); margin-top: 5px;">Earnings from WB Activations</div>
+                    </div>
+                    <div class="glass-card stat-card">
+                        <h4>Pending Requests</h4>
+                        <div class="value" style="color: var(--warning);">${stats.pendingDeposits + stats.pendingWithdrawals}</div>
+                        <div style="display: flex; gap: 10px; margin-top: 5px;">
+                            <a href="${window.appUrl('/admin/deposits')}" style="font-size: 0.8rem; color: var(--primary);">Deposits (${stats.pendingDeposits})</a>
+                            <a href="${window.appUrl('/admin/withdrawals')}" style="font-size: 0.8rem; color: var(--primary);">Withdrawals (${stats.pendingWithdrawals})</a>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('stats-container').innerHTML = statsHtml;
+
+
+                // Load Recent Transactions
+                const txData = await api.get('/admin/transactions');
+                const txTable = document.getElementById('recent-tx-table');
+
+                if (txData.error || !Array.isArray(txData)) {
+                    console.error('Failed to load recent transactions:', txData.error);
+                    txTable.innerHTML = `<tr><td colspan="5" style="text-align:center; color: var(--danger);">⚠️ Error loading transactions</td></tr>`;
+                } else {
+                    txTable.innerHTML = '';
+                    txData.slice(0, 5).forEach(tx => {
+                    const row = `
+                        <tr>
+                            <td data-label="User">
+                                <div>${escapeHtml(tx.user?.name || 'Deleted User')}</div>
+                                <div style="font-size: 0.75rem; color: var(--gray);">${escapeHtml(tx.user?.email || 'N/A')}</div>
+                            </td>
+                            <td data-label="Type"><span class="status-badge badge-${safeToken(tx.type)}">${escapeHtml(tx.type)}</span></td>
+                            <td data-label="Amount" style="font-weight: 600;">$${Number(tx.amount || 0).toFixed(2)}</td>
+                            <td data-label="Description" style="color: var(--gray); font-size: 0.9rem;">${escapeHtml(tx.description)}</td>
+                            <td data-label="Date">${new Date(tx.created_at).toLocaleDateString()}</td>
+                        </tr>
+                    `;
+                    txTable.innerHTML += row;
+                    });
+                }
+                
+            } catch (err) {
+                console.error(err);
+            }
+}
+
+        async function generateInvite() {
+            const btn = event.target;
+            btn.innerText = 'Creating...';
+            btn.disabled = true;
+
+            try {
+                const res = await api.post('/invites/generate');
+                if (res.error) throw new Error(res.error);
+                
+                const link = `${window.location.origin}${window.PEER_APP_BASE_PATH}/register.html?ref=${res.code}`;
+                document.getElementById('referral-link').value = link;
+                alert('Unique invite link generated!');
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.innerText = 'Generate Link';
+                btn.disabled = false;
+            }
+        }
+
+
+        function copyLink() {
+            const copyText = document.getElementById("referral-link");
+            if (!copyText.value || copyText.value.startsWith('Click')) return;
+            
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(copyText.value);
+            alert("Invite link copied!");
+        }
+
+        // Refresh stats every 30s (reduced from 10s to lower DB load)
+        setInterval(loadDashboard, 30000);
+
+        async function init() {
+            await loadDashboard();
+        }
+
+        init();
+    </script>
+
+</body>
+</html>

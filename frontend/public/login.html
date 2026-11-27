@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Login | Peergrow</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/auth.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="glass-card auth-card">
+            <div class="text-center mb-4">
+                <a href="index.html" class="logo"><img src="images/logo.svg" alt="Peergrow Logo" ></a>
+            </div>
+            <h2>Welcome Back</h2>
+            <p class="subtitle">Enter your credentials to access your account</p>
+            
+            <div id="error-alert" class="error-msg"></div>
+
+            <div id="quick-fill-box" class="quick-fill-box" style="background: rgba(34, 197, 94, 0.05); border: 1px dashed rgba(34, 197, 94, 0.35); border-radius: 12px; padding: 12px 14px; margin-bottom: 20px;">
+                <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                    <span>⚡ Quick Fill Credentials</span>
+                    <span id="quick-fill-hint" style="color: var(--gray); font-weight: 400; text-transform: none; font-size: 0.75rem;">Click to fill</span>
+                </div>
+                <button type="button" class="quick-fill-btn w-full" onclick="quickFillMember()" style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--glass-border); color: #f1f5f9; padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--glass-border)'">
+                    <span>👤 Fill Demo Member (member@peergrow.com)</span>
+                </button>
+            </div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" autocomplete="username email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password" class="flex justify-between">
+                        Password
+                    </label>
+                    <input type="password" id="password" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn-primary w-full mt-4" id="login-btn">Secure Login Request</button>
+            </form>
+
+            <div class="auth-footer">
+                Don't have an account? <a href="register.html">Create one</a>
+            </div>
+
+            <!-- Admin Portal Navigation Button -->
+            <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--glass-border); text-align: center;">
+                <a href="admin/login.html" class="btn-outline w-full" style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.85rem; padding: 10px 16px; border-radius: 10px; text-decoration: none;">
+                    <span>🛡️ Go to Admin Portal</span>
+                    <span style="font-size: 1rem;">→</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        function quickFillMember() {
+            document.getElementById('email').value = 'member@peergrow.com';
+            document.getElementById('password').value = 'Member@123';
+            const hint = document.getElementById('quick-fill-hint');
+            if (hint) {
+                hint.innerText = '✓ Member credentials filled';
+                hint.style.color = '#4ade80';
+            }
+            document.getElementById('password').focus();
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const btn = document.getElementById('login-btn');
+            const errorAlert = document.getElementById('error-alert');
+
+            btn.disabled = true;
+            btn.innerText = 'Authenticating...';
+            errorAlert.innerText = '';
+            errorAlert.style.display = 'none';
+
+            try {
+                const response = await auth.login(email, password);
+                if (response.error) {
+                    errorAlert.innerText = response.error;
+                    errorAlert.style.display = 'block';
+                } else if (response.token && response.user) {
+                    if (response.user.role === 'superadmin') window.location.href = window.appUrl('/admin/index.html');
+                    else if (response.user.role === 'independent') window.location.href = window.appUrl('/independent/index.html');
+                    else if (response.user.role === 'ind_member') window.location.href = window.appUrl('/ind-member/index.html');
+                    else if (response.user.role === 'submember') window.location.href = window.appUrl('/submember/index.html');
+                    else window.location.href = window.appUrl('/member/index.html');
+                } else {
+                    errorAlert.innerText = 'Could not sign in. Please try again.';
+                    errorAlert.style.display = 'block';
+                }
+            } catch (err) {
+                errorAlert.innerText = 'Something went wrong. Please try again.';
+                errorAlert.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Secure Login Request';
+            }
+        });
+    </script>
+</body>
+</html>

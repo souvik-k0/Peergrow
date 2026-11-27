@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Wealth Buddy Requests | Admin</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ── Mobile Optimizations ── */
+        @media (max-width: 640px) {
+
+            /* Stats grid: 2 columns on mobile */
+            .stats-grid {
+                grid-template-columns: 1fr 1fr !important;
+                gap: 10px !important;
+            }
+            .stat-card .value { font-size: 1.4rem !important; }
+
+            /* Bulk deactivation date pickers: stack vertically */
+            #buddy-date-row {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+            #buddy-date-row .form-group,
+            #buddy-date-row select,
+            #buddy-date-row input,
+            #buddy-date-row button {
+                min-width: unset !important;
+                width: 100% !important;
+            }
+            #preview-btn { margin-top: 4px; }
+
+            /* Modal: full-width on small screens */
+            #deactivation-modal > div {
+                margin: 12px !important;
+                border-radius: 10px !important;
+            }
+            #deactivation-modal .modal-actions {
+                flex-direction: column !important;
+            }
+            #deactivation-modal .modal-actions button {
+                width: 100% !important;
+            }
+            #modal-member-list { max-height: 220px !important; }
+
+            /* Table: card-style rows on mobile */
+            table thead { display: none; }
+            table tr {
+                display: block;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                margin-bottom: 12px;
+                padding: 10px;
+            }
+            table td {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 6px 4px !important;
+                border: none !important;
+                font-size: 0.85rem;
+            }
+            table td::before {
+                content: attr(data-label);
+                font-weight: 700;
+                font-size: 0.75rem;
+                color: var(--gray);
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                flex-shrink: 0;
+                margin-right: 10px;
+            }
+            /* Action buttons: stack on mobile */
+            table td[data-label="Action"] .flex {
+                flex-direction: column !important;
+                gap: 6px !important;
+                width: 100%;
+            }
+            table td[data-label="Action"] button {
+                width: 100% !important;
+                text-align: center;
+            }
+
+            /* Top bar heading size */
+            .top-bar h1 { font-size: 1rem !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/admin">📊 Overview</a>
+                <a href="/admin/users">👥 User Management</a>
+                <a href="/admin/deposits">💰 Deposits</a>
+                <a href="/admin/withdrawals">💸 Withdrawals</a>
+                <a href="/admin/buddy" class="active">🤝 Wealth Buddy</a>
+                <a href="/admin/income">📈 Daily Income</a>
+                <a href="/admin/transactions">📝 Transactions</a>
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>Wealth Buddy Requests</h1>
+            </header>
+
+            <!-- Summary Cards -->
+            <div class="stats-grid" style="margin-bottom: 1.5rem;">
+                <div class="glass-card stat-card">
+                    <h4>Pending</h4>
+                    <div class="value" id="count-pending" style="color: #fbbf24;">0</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h4>Approved</h4>
+                    <div class="value" id="count-approved" style="color: var(--success);">0</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h4>Rejected</h4>
+                    <div class="value" id="count-rejected" style="color: var(--danger);">0</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h4>Total Fees Collected</h4>
+                    <div class="value" id="total-fees" style="color: var(--primary);">$0.00</div>
+                </div>
+            </div>
+
+            <!-- Bulk Deactivation Card -->
+            <div class="glass-card mb-4" style="border-left: 4px solid var(--danger); padding: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 15px;">
+                    <div>
+                        <h3 style="margin: 0 0 4px 0; color: var(--danger);">⚠️ Bulk Deactivation</h3>
+                        <p style="margin: 0; font-size: 0.82rem; color: var(--gray);">Deactivate all members whose Wealth Buddy was activated <strong>on or before</strong> the selected date. This action is <strong>irreversible</strong>.</p>
+                    </div>
+                </div>
+                <div id="buddy-date-row" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 16px;">
+                    <div class="form-group" style="margin-bottom: 0; min-width: 150px;">
+                        <label style="font-size: 0.8rem;">Month</label>
+                        <select id="deactivate-month" style="padding: 8px 12px; font-size: 0.9rem;">
+                            <option value="1">January</option><option value="2">February</option>
+                            <option value="3">March</option><option value="4">April</option>
+                            <option value="5">May</option><option value="6">June</option>
+                            <option value="7">July</option><option value="8">August</option>
+                            <option value="9">September</option><option value="10">October</option>
+                            <option value="11">November</option><option value="12">December</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0; min-width: 80px;">
+                        <label style="font-size: 0.8rem;">Day</label>
+                        <input type="number" id="deactivate-day" min="1" max="31" style="padding: 8px 12px; font-size: 0.9rem;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0; min-width: 110px;">
+                        <label style="font-size: 0.8rem;">Year</label>
+                        <input type="number" id="deactivate-year" min="2024" max="2099" style="padding: 8px 12px; font-size: 0.9rem;">
+                    </div>
+                    <button id="preview-btn" onclick="previewDeactivation()" class="btn-primary" style="background: var(--success); padding: 8px 18px; font-size: 0.88rem; white-space: nowrap;">
+                        🔍 Preview
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preview Modal -->
+            <div id="deactivation-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+                <div style="background: rgba(9, 13, 16, 0.95); border: 1px solid var(--glass-border); border-radius:14px; width:100%; max-width:520px; margin:20px; box-shadow:0 20px 60px rgba(0,0,0,0.6); overflow:hidden;">
+                    <!-- Modal Header -->
+                    <div style="padding:18px 22px; border-bottom:1px solid var(--glass-border); display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <h3 style="margin:0; font-size:1rem; color:var(--danger);">⚠️ Confirm Bulk Deactivation</h3>
+                            <p id="modal-subtitle" style="margin:4px 0 0; font-size:0.8rem; color:var(--gray);"></p>
+                        </div>
+                        <button onclick="closeModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--gray); line-height:1;">✕</button>
+                    </div>
+                    <!-- Action Buttons -->
+                    <div class="modal-actions" style="padding:14px 22px; background:rgba(255, 255, 255, 0.01); display:flex; gap:10px; border-bottom:1px solid var(--glass-border);">
+                        <button id="confirm-deactivate-btn" onclick="confirmDeactivation()" class="btn-primary" style="background:var(--danger); padding:8px 20px; font-size:0.88rem;">
+                            🚨 Confirm Deactivate
+                        </button>
+                        <button onclick="closeModal()" class="btn-primary" style="background:#64748b; padding:8px 20px; font-size:0.88rem;">
+                            Cancel
+                        </button>
+                    </div>
+                    <!-- Member List -->
+                    <div id="modal-member-list" style="padding:16px 22px; max-height:340px; overflow-y:auto; font-size:0.85rem;"></div>
+                </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="glass-card mb-4" style="padding: 15px;">
+                <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; align-items: end;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.8rem;">Filter by Status</label>
+                        <select id="status-filter" onchange="applyFilters()" style="padding: 8px 12px; font-size: 0.9rem;">
+                            <option value="all">All</option>
+                            <option value="pending" selected>Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div style="padding-bottom: 10px;">
+                        <span id="results-count" style="font-size: 0.85rem; font-weight: 600; color: var(--primary);">Loading...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Requests Table -->
+            <div class="glass-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Member</th>
+                                <th>Fee</th>
+                                <th>Requested On</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="buddy-table">
+                            <!-- JS injected -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // ─── Access Guard ───────────────────────────────────────
+        async function checkAccess() {
+            if (!auth.isAuthenticated()) { window.location.href = '../login.html'; return; }
+            let user = auth.getUser();
+            if (!user || user.role !== 'superadmin') {
+                user = await auth.refreshUser();
+                if (!user || user.role !== 'superadmin') window.location.href = '../login.html';
+            }
+        }
+        checkAccess();
+
+        // ─── Set defaults for month/year/day pickers ────────────────
+        const now = new Date();
+        document.getElementById('deactivate-month').value = now.getMonth() + 1;
+        document.getElementById('deactivate-day').value   = now.getDate();
+        document.getElementById('deactivate-year').value  = now.getFullYear();
+
+        // ─── Preview → opens modal ────────────────────────────
+        let lastPreviewCount = 0;
+
+        async function previewDeactivation() {
+            const month = document.getElementById('deactivate-month').value;
+            const day   = document.getElementById('deactivate-day').value;
+            const year  = document.getElementById('deactivate-year').value;
+            const btn   = document.getElementById('preview-btn');
+
+            btn.disabled  = true;
+            btn.innerText = '⌛ Loading...';
+
+            const res = await api.post('/admin/bulk-deactivate-buddy', { month: Number(month), day: Number(day), year: Number(year), dryRun: true });
+
+            btn.disabled  = false;
+            btn.innerText = '🔍 Preview';
+
+            if (res.error) { alert('Preview failed: ' + res.error); return; }
+
+            lastPreviewCount = res.count;
+            const monthName  = document.getElementById('deactivate-month').options[document.getElementById('deactivate-month').selectedIndex].text;
+            const subtitle   = document.getElementById('modal-subtitle');
+            const memberList = document.getElementById('modal-member-list');
+            const confirmBtn = document.getElementById('confirm-deactivate-btn');
+
+            if (res.count === 0) {
+                subtitle.innerText = `No active Wealth Buddy members found on or before ${day} ${monthName} ${year}.`;
+                memberList.innerHTML = '<p style="color:var(--gray); text-align:center; padding:20px 0;">✅ No members will be affected.</p>';
+                confirmBtn.style.display = 'none';
+            } else {
+                subtitle.innerText = `${res.count} member(s) activated on or before ${day} ${monthName} ${year} will be deactivated.`;
+                memberList.innerHTML = res.members.map((m, i) => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; ${i > 0 ? 'border-top:1px solid var(--glass-border);' : ''}">
+                        <div>
+                            <div style="font-weight:600; color:#ffffff;">${escapeHtml(m.name || 'N/A')}</div>
+                            <div style="font-size:0.78rem; color:var(--gray);">${escapeHtml(m.email || 'N/A')}</div>
+                        </div>
+                        <span style="font-size:0.78rem; color:var(--gray); white-space:nowrap; margin-left:12px;">Activated ${new Date(m.activatedAt).toLocaleDateString()}</span>
+                    </div>`).join('');
+                confirmBtn.style.display = 'inline-block';
+            }
+
+            openModal();
+        }
+
+        function openModal() {
+            const modal = document.getElementById('deactivation-modal');
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('deactivation-modal').style.display = 'none';
+        }
+
+        // Close modal when clicking the backdrop
+        document.getElementById('deactivation-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // ─── Confirm & Execute ───────────────────────────────────
+        async function confirmDeactivation() {
+            const month     = document.getElementById('deactivate-month').value;
+            const day       = document.getElementById('deactivate-day').value;
+            const year      = document.getElementById('deactivate-year').value;
+            const monthName = document.getElementById('deactivate-month').options[document.getElementById('deactivate-month').selectedIndex].text;
+            const btn       = document.getElementById('confirm-deactivate-btn');
+
+            if (!confirm('Are you sure you want to deactivate?')) return;
+
+            btn.disabled  = true;
+            btn.innerText = '⌛ Processing...';
+
+            const res = await api.post('/admin/bulk-deactivate-buddy', { month: Number(month), day: Number(day), year: Number(year), dryRun: false });
+
+            btn.disabled  = false;
+            btn.innerText = '🚨 Confirm Deactivate';
+
+            if (res.error) { alert('Deactivation failed: ' + res.error); return; }
+
+            closeModal();
+            lastPreviewCount = 0;
+            alert(`✅ ${res.deactivatedCount} member(s) successfully deactivated.`);
+            loadRequests();
+        }
+
+        // ─── Requests Table ──────────────────────────────────────
+        let rawRequests = [];
+
+        async function loadRequests() {
+            try {
+                rawRequests = await api.get('/admin/wealth-buddy');
+                updateSummary();
+                applyFilters();
+            } catch (err) {
+                console.error('Failed to load wealth buddy requests:', err);
+                alert('Connection error. Please try again.');
+            }
+        }
+
+        function updateSummary() {
+            const pending  = rawRequests.filter(r => r.status === 'pending').length;
+            const approved = rawRequests.filter(r => r.status === 'approved').length;
+            const rejected = rawRequests.filter(r => r.status === 'rejected').length;
+            const fees     = rawRequests.filter(r => r.status === 'approved').reduce((s, r) => s + Number(r.amount), 0);
+
+            document.getElementById('count-pending').innerText  = pending;
+            document.getElementById('count-approved').innerText = approved;
+            document.getElementById('count-rejected').innerText = rejected;
+            document.getElementById('total-fees').innerText = `$${fees.toFixed(2)}`;
+        }
+
+        function applyFilters() {
+            const statusFilter = document.getElementById('status-filter').value;
+            const tableBody    = document.getElementById('buddy-table');
+            const filtered     = rawRequests.filter(r => statusFilter === 'all' || r.status === statusFilter);
+
+            document.getElementById('results-count').innerText = `${filtered.length} Request${filtered.length !== 1 ? 's' : ''} Found`;
+            tableBody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--gray); padding: 30px;">No requests found.</td></tr>';
+                return;
+            }
+
+            filtered.forEach(r => {
+                const isPending = r.status === 'pending';
+                let roleLabel   = 'Member';
+                if ((r.user?.role || 'unknown') === 'member')      roleLabel = 'L1 Member';
+                else if ((r.user?.role || 'unknown') === 'submember')   roleLabel = 'L2 Member';
+                else if ((r.user?.role || 'unknown') === 'independent') roleLabel = 'Independent';
+
+                const safeId = safeToken(r.id);
+                tableBody.innerHTML += `
+                    <tr>
+                        <td data-label="Member">
+                            <div style="font-weight: 600;">${escapeHtml(r.user?.name || 'Deleted User')}</div>
+                            <div style="font-size:0.75rem; color:var(--gray);">${escapeHtml(r.user?.email || 'N/A')}</div>
+                            <span class="status-badge" style="font-size:0.65rem; background:rgba(30,58,138,0.1); color:#60a5fa; border:none; padding:2px 6px;">${escapeHtml(roleLabel)}</span>
+                        </td>
+                        <td data-label="Fee" style="font-weight:700; color:var(--success);">$${parseFloat(r.amount).toFixed(2)}</td>
+                        <td data-label="Requested On" style="font-size:0.85rem; color:var(--gray);">${new Date(r.created_at).toLocaleString()}</td>
+                        <td data-label="Status"><span class="status-badge badge-${safeToken(r.status)}">${escapeHtml(r.status)}</span></td>
+                        <td data-label="Action">
+                            ${isPending ? `
+                                <div class="flex gap-4">
+                                    <button class="btn-primary" style="padding:6px 12px; font-size:0.8rem; background:var(--success);" onclick="processRequest('${safeId}', 'approved')">Approve</button>
+                                    <button class="btn-primary" style="padding:6px 12px; font-size:0.8rem; background:var(--danger);"  onclick="processRequest('${safeId}', 'rejected')">Reject</button>
+                                </div>
+                            ` : `<span style="font-size:0.8rem; color:var(--gray);">${r.status === 'approved' ? '✅ Activated' : '❌ Rejected'}</span>`}
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        async function processRequest(requestId, action) {
+            let reason = '';
+            if (action === 'rejected') {
+                reason = prompt('Enter rejection reason (optional):');
+                if (reason === null) return;
+            } else {
+                if (!confirm('Approve this Wealth Buddy request? $50 will be debited from the member and credited to your wallet.')) return;
+            }
+            const res = await api.post('/admin/approve-wealth-buddy', { requestId, action, reason });
+            if (res.error) { alert(res.error); return; }
+            alert(action === 'approved' ? '✅ Wealth Buddy activated! $50 credited to your wallet.' : '❌ Request rejected.');
+            loadRequests();
+        }
+
+        loadRequests();
+    </script>
+</body>
+</html>
+

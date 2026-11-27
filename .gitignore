@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+backend/data/*.json
+backend/data/*.tmp
+*.log
+*.zip
+.DS_Store

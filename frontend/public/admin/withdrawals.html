@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Withdrawal Requests | Admin</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/admin">📊 Overview</a>
+                <a href="/admin/users">👥 User Management</a>
+                <a href="/admin/deposits">💰 Deposits</a>
+                <a href="/admin/withdrawals" class="active">💸 Withdrawals</a>
+                <a href="/admin/buddy">🤝 Wealth Buddy</a>
+                <a href="/admin/income">📈 Daily Income</a>
+                <a href="/admin/transactions">📝 Transactions</a>
+                
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>Withdrawal Approval</h1>
+            </header>
+
+            <div class="glass-card mb-4" style="padding: 15px;">
+                <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; align-items: end;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.8rem;">Filter by Role</label>
+                        <select id="role-filter" onchange="applyFilters()" style="padding: 8px 12px; font-size: 0.9rem;">
+                            <option value="all">All Roles</option>
+                            <option value="member">Level 1 Member</option>
+                            <option value="submember">Level 2 Member</option>
+                            <option value="independent">Independent</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.8rem;">Time Period</label>
+                        <select id="time-filter" onchange="applyFilters()" style="padding: 8px 12px; font-size: 0.9rem;">
+                            <option value="all">All Time</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                            <option value="year">This Year</option>
+                        </select>
+                    </div>
+                    <div style="padding-bottom: 10px;">
+                        <span id="results-count" style="font-size: 0.85rem; font-weight: 600; color: var(--primary);">Loading data...</span>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="glass-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Amount</th>
+                                <th>Request Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="withdrawals-table">
+                            <!-- Content here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Robust Async Guard
+        async function checkAccess() {
+            if (!auth.isAuthenticated()) {
+                window.location.href = '../login.html';
+                return;
+            }
+            let user = auth.getUser();
+            if (!user || user.role !== 'superadmin') {
+                user = await auth.refreshUser();
+                if (!user || user.role !== 'superadmin') {
+                    window.location.href = '../login.html';
+                }
+            }
+        }
+        checkAccess();
+
+        let rawWithdrawals = [];
+
+        async function loadWithdrawals() {
+            try {
+                rawWithdrawals = await api.get('/admin/withdrawals');
+                applyFilters();
+            } catch (err) {
+                console.error('Failed to load withdrawals:', err);
+                alert('Connection error. Please try again.');
+            }
+        }
+
+        function applyFilters() {
+            const roleFilter = document.getElementById('role-filter').value;
+            const timeFilter = document.getElementById('time-filter').value;
+            const tableBody = document.getElementById('withdrawals-table');
+            
+            const now = new Date();
+            const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
+            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+            const startOfYear = new Date(now.getFullYear(), 0, 1);
+
+            const filtered = rawWithdrawals.filter(w => {
+                // Role Filter
+                if (roleFilter !== 'all' && (w.user?.role || "unknown") !== roleFilter) return false;
+
+                // Time Filter
+                const date = new Date(w.created_at);
+                if (timeFilter === 'week' && date < startOfWeek) return false;
+                if (timeFilter === 'month' && date < startOfMonth) return false;
+                if (timeFilter === 'year' && date < startOfYear) return false;
+
+                return true;
+            });
+
+            document.getElementById('results-count').innerText = `${filtered.length} Requests Found`;
+            tableBody.innerHTML = '';
+
+            filtered.forEach(w => {
+                const isPending = w.status === 'pending';
+                let roleLabel = (w.user?.role || "unknown").toUpperCase();
+                if ((w.user?.role || "unknown") === 'member') roleLabel = 'L1 Member';
+                else if ((w.user?.role || "unknown") === 'submember') roleLabel = 'L2 Member';
+                else if ((w.user?.role || "unknown") === 'independent') roleLabel = 'Independent';
+
+                const safeId = safeToken(w.id);
+                const row = `
+                    <tr>
+                        <td data-label="User">
+                            <div style="font-weight: 600;">${escapeHtml(w.user?.name || "Deleted User")}</div>
+                            <div style="font-size: 0.75rem; color: var(--gray); mb-1">${escapeHtml(w.user?.email || "N/A")}</div>
+                            <span class="status-badge" style="font-size: 0.65rem; background: rgba(30,58,138,0.1); color: #60a5fa; border: none; padding: 2px 6px;">${escapeHtml(roleLabel)}</span>
+                        </td>
+                        <td data-label="Amount">
+                            <div style="font-weight: 700; color: var(--text); margin-bottom: 4px;">Gross: $${parseFloat(w.amount).toFixed(2)}</div>
+                            <div style="font-size: 0.8rem; color: var(--danger); margin-bottom: 4px;">Fee (10%): $${parseFloat(w.fee || (w.amount * 0.1)).toFixed(2)}</div>
+                            <div style="font-weight: 700; color: var(--success); font-size: 1.1rem;">Net: $${parseFloat(w.net_amount || (w.amount * 0.9)).toFixed(2)}</div>
+                        </td>
+                        <td data-label="Request Date" style="font-size: 0.85rem; color: var(--gray);">${new Date(w.created_at).toLocaleString()}</td>
+                        <td data-label="Status">
+                            <div class="status-badge badge-${safeToken(w.status)}">${escapeHtml(w.status)}</div>
+                            ${w.transaction_id ? `<div style="font-size: 0.7rem; margin-top: 4px; font-family: monospace;">Ref: ${escapeHtml(w.transaction_id)}</div>` : ''}
+                        </td>
+                        <td data-label="Action">
+                            ${isPending ? `
+                                <div class="flex gap-4">
+                                    <button class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem; background: var(--success);" onclick="processWithdrawal('${safeId}', 'approved')">Approve</button>
+                                    <button class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem; background: var(--danger);" onclick="processWithdrawal('${safeId}', 'rejected')">Reject</button>
+                                </div>
+                            ` : `<span style="color: var(--gray); font-size: 0.8rem;">Reviewed</span>`}
+                        </td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        async function processWithdrawal(withdrawalId, action) {
+            let transactionId = null;
+            if (action === 'approved') {
+                transactionId = prompt("Enter the Transaction ID for this payout:");
+                if (transactionId === null) return; // User cancelled
+            }
+
+            if (confirm(`Are you sure you want to ${action} this withdrawal?`)) {
+                const res = await api.post('/admin/approve-withdrawal', { withdrawalId, action, transactionId });
+                if (res.error) {
+                    alert('Error: ' + res.error);
+                } else {
+                    alert('Withdrawal request successfully ' + action);
+                    loadWithdrawals();
+                }
+            }
+        }
+
+        loadWithdrawals();
+    </script>
+
+</body>
+</html>

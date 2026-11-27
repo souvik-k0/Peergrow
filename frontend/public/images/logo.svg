@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56" width="240" height="56" fill="none">
+  <defs>
+    <linearGradient id="leafGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#16a34a" />
+      <stop offset="100%" stop-color="#4ade80" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sprout / Peer Node Icon -->
+  <g transform="translate(6, 6)">
+    <!-- Stem -->
+    <path d="M12 40 C 14 26, 22 16, 32 14" stroke="url(#leafGrad)" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    <!-- Left Leaf -->
+    <path d="M14 28 C 4 25, 2 12, 16 10 C 16 20, 16 25, 14 28 Z" fill="url(#leafGrad)" />
+    <!-- Right Leaf -->
+    <path d="M26 18 C 38 12, 42 2, 28 4 C 24 10, 24 14, 26 18 Z" fill="url(#accentGrad)" />
+    <!-- Peer node glow dot -->
+    <circle cx="32" cy="14" r="3" fill="#86efac" />
+    <circle cx="16" cy="10" r="2.5" fill="#86efac" />
+  </g>
+
+  <!-- Text -->
+  <text x="58" y="38" font-family="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="31" font-weight="700" fill="#FFFFFF" letter-spacing="-0.5">Peer<tspan font-weight="800" fill="url(#leafGrad)">grow</tspan></text>
+</svg>

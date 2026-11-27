@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Daily Income Settings | Admin</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/admin">📊 Overview</a>
+                <a href="/admin/users">👥 User Management</a>
+                <a href="/admin/deposits">💰 Deposits</a>
+                <a href="/admin/withdrawals">💸 Withdrawals</a>
+                <a href="/admin/buddy">🤝 Wealth Buddy</a>
+                <a href="/admin/income" class="active">📈 Daily Income</a>
+                <a href="/admin/transactions">📝 Transactions</a>
+                
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>Daily Income Control</h1>
+            </header>
+
+            <div class="stats-grid" style="margin-bottom: 30px;">
+                <div class="glass-card">
+                    <h3>Distribution Settings</h3>
+                    <p style="color: var(--gray); font-size: 0.9rem; margin-bottom: 24px;">Configure how much and to whom the automated income is credited daily.</p>
+                    
+                    <form id="income-settings-form">
+                        <div class="form-group">
+                            <label>System Status</label>
+                            <label class="flex items-center gap-4" style="cursor: pointer;">
+                                <input type="checkbox" id="is_enabled" style="width: auto;"> 
+                                <span>Enable Daily Income System</span>
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label for="amount">Daily Amount ($)</label>
+                            <input type="number" id="amount" step="0.01" required>
+                        </div>
+                        <div class="form-group mb-4">
+                            <label for="target_group">Target Group</label>
+                            <select id="target_group">
+                                <option value="l1">Level 1 (L1 Members)</option>
+                                <option value="l2">Level 2 (L2 Sub-Members)</option>
+                                <option value="independent">Independent Members</option>
+                                <option value="all">All (L1, L2 & Independent)</option>
+                            </select>
+                        </div>
+
+
+
+                        <button type="submit" class="btn-primary w-full mt-4">Save Settings</button>
+                    </form>
+                </div>
+
+                <div class="glass-card">
+                    <h3>Automation Status</h3>
+                    <div class="mt-4">
+                        <div class="flex justify-between py-2 border-bottom">
+                            <span style="color: var(--gray)">Last Run</span>
+                            <span id="last-run">-</span>
+                        </div>
+                        <div class="flex justify-between py-2 border-bottom">
+                            <span style="color: var(--gray)">Next Run (Est.)</span>
+                            <span id="next-run">Midnight (Every 24h)</span>
+                        </div>
+
+                    </div>
+                    
+                    <div class="mt-6">
+                        <button id="run-now-btn" class="btn-outline w-full" style="border-color: var(--primary); color: var(--primary);">
+                            🚀 Run Distribution Now
+                        </button>
+                        <p style="font-size: 0.75rem; color: var(--gray); text-align: center; margin-top: 10px;">
+                            Clicking this will immediately credit all eligible users for today. 
+                            Duplicate payments for the same day are automatically blocked.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Robust Async Guard
+        async function checkAccess() {
+            if (!auth.isAuthenticated()) {
+                window.location.href = '../login.html';
+                return;
+            }
+            let user = auth.getUser();
+            if (!user || user.role !== 'superadmin') {
+                user = await auth.refreshUser();
+                if (!user || user.role !== 'superadmin') {
+                    window.location.href = '../login.html';
+                }
+            }
+        }
+        checkAccess();
+
+        async function loadSettings() {
+            const data = await api.get('/admin/stats');
+            if (!data || data.error || !data.incomeSettings) {
+                console.error('Failed to load settings:', data?.error || 'No settings found');
+                return;
+            }
+            const settings = data.incomeSettings;
+            
+            document.getElementById('is_enabled').checked = settings.is_enabled;
+            document.getElementById('amount').value = settings.amount;
+            document.getElementById('target_group').value = settings.target_group;
+            document.getElementById('last-run').innerText = settings.last_run_date || 'Never';
+        }
+
+        document.getElementById('income-settings-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                is_enabled: document.getElementById('is_enabled').checked,
+                amount: document.getElementById('amount').value,
+                target_group: document.getElementById('target_group').value
+            };
+
+            const res = await api.post('/admin/income-settings', payload);
+            if (res.error) alert(res.error);
+            else { alert('Settings updated successfully'); loadSettings(); }
+        });
+
+        document.getElementById('run-now-btn').addEventListener('click', async () => {
+            if (!confirm('Are you sure you want to run the distribution manually?')) return;
+            
+            const btn = document.getElementById('run-now-btn');
+            btn.disabled = true;
+            btn.innerText = '⌛ Processing...';
+
+            try {
+                const res = await api.post('/admin/trigger-income', {});
+                if (res.error) alert(res.error);
+                else {
+                    alert(res.message);
+                    loadSettings();
+                }
+            } catch (err) {
+                alert('An error occurred during distribution.');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '🚀 Run Distribution Now';
+            }
+        });
+
+        async function init() {
+            await checkAccess();
+            await loadSettings();
+        }
+
+        init();
+    </script>
+
+</body>
+</html>

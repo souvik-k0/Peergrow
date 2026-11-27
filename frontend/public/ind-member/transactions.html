@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Transactions | Independent L2</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo"></div>
+            <nav>
+                <a href="/ind-member">📊 Overview</a>
+                <a href="/ind-member/wallet">💳 Wallet</a>
+                <a href="/ind-member/withdraw">💸 Withdraw</a>
+                <a href="/ind-member/transactions" class="active">📝 Transactions</a>
+                <a href="/profile.html">👤 My Profile</a>
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>Transaction History</h1>
+            </header>
+
+            <div class="glass-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Description</th>
+                                <th>Reference</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tx-table">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Guard — ind_member role only
+        if (!auth.isAuthenticated() || auth.getUser().role !== 'ind_member') {
+            window.location.href = '../login.html';
+        }
+
+        async function loadAllTransactions() {
+            try {
+                const txs = await api.get('/wallet/transactions');
+                const table = document.getElementById('tx-table');
+                table.innerHTML = '';
+
+                if (!txs || txs.error || txs.length === 0) {
+                    table.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--gray); padding: 30px;">No transactions yet.</td></tr>';
+                    return;
+                }
+
+                txs.forEach(tx => {
+                    table.innerHTML += `
+                        <tr>
+                            <td data-label="Type"><span class="status-badge badge-${safeToken(tx.type)}">${escapeHtml(tx.type)}</span></td>
+                            <td data-label="Amount" style="font-weight: 700;">$${Number(tx.amount || 0).toFixed(2)}</td>
+                            <td data-label="Description" style="color: var(--gray); font-size: 0.95rem;">${escapeHtml(tx.description)}</td>
+                            <td data-label="Reference" style="font-family: monospace; font-size: 0.85rem;">${escapeHtml(tx.transaction_id || '-')}</td>
+                            <td data-label="Date" style="font-size: 0.9rem;">${new Date(tx.created_at).toLocaleString()}</td>
+                            <td data-label="Status"><span class="status-badge badge-active">${escapeHtml(tx.status || 'Success')}</span></td>
+                        </tr>
+                    `;
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        loadAllTransactions();
+    </script>
+</body>
+</html>

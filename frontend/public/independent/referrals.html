@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My Referrals | Peergrow</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/independent">📊 Overview</a>
+                <a href="/independent/wallet">💳 Wallet</a>
+                <a href="/independent/withdraw">💸 Withdraw</a>
+                <a href="/independent/transactions">📝 Transactions</a>
+                <a href="/independent/referrals" class="active">🔗 My Referrals</a>
+                <a href="/profile.html">👤 My Profile</a>
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>My Referral Network</h1>
+                <div class="user-profile">
+                    <div id="user-role" class="status-badge" style="background: rgba(var(--primary-rgb), 0.1); color: var(--primary);">Independent Member</div>
+                </div>
+            </header>
+
+            <div class="glass-card mb-4">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h4 style="color: var(--gray); font-size: 0.8rem; text-transform: uppercase;">Total Referrals</h4>
+                        <div class="value" id="referral-count" style="font-size: 2rem; font-weight: 700;">0</div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- My Referrals -->
+            <div class="glass-card mt-4">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3>👥 My Referrals</h3>
+                    <span id="referral-count-label" style="background: rgba(34,197,94,0.1); color: var(--primary); font-size: 0.8rem; font-weight: 700; padding: 4px 12px; border-radius: 99px;">0 members</span>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Joined</th>
+                                <th>Bonus Earned</th>
+                            </tr>
+                        </thead>
+                        <tbody id="referrals-table">
+                            <tr><td colspan="3" style="text-align:center; color: var(--gray); padding: 20px;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Guards
+        if (!auth.isAuthenticated() || auth.getUser().role !== 'independent') {
+            window.location.href = '../login.html';
+        }
+
+
+        async function loadReferrals() {
+            const refTable = document.getElementById('referrals-table');
+            try {
+                // Use referral_bonus transactions to derive downline info
+                const txs = await api.get('/wallet/transactions');
+                const bonuses = (txs && !txs.error)
+                    ? txs.filter(t => t.type === 'referral_bonus')
+                    : [];
+
+                document.getElementById('referral-count').innerText = `${bonuses.length}`;
+                document.getElementById('referral-count-label').innerText = `${bonuses.length} member${bonuses.length !== 1 ? 's' : ''}`;
+
+                if (bonuses.length === 0) {
+                    refTable.innerHTML = '<tr><td colspan="3" style="text-align:center; color: var(--gray); padding: 20px;">No referrals yet. Share your invite link to start earning!</td></tr>';
+                    return;
+                }
+
+                refTable.innerHTML = '';
+                bonuses.forEach(tx => {
+                    // Extract name from description: "Referral bonus for recruiting <name>"
+                    const nameMatch = tx.description.match(/recruiting (.+)$/);
+                    const memberName = nameMatch ? nameMatch[1] : 'Member';
+                    refTable.innerHTML += `
+                        <tr>
+                            <td data-label="Name" style="font-weight: 600;">${escapeHtml(memberName)}</td>
+                            <td data-label="Joined" style="font-size: 0.85rem; color: var(--gray);">${new Date(tx.created_at).toLocaleDateString()}</td>
+                            <td data-label="Bonus" style="color: var(--success); font-weight: 700;">+$${parseFloat(tx.amount).toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                refTable.innerHTML = '<tr><td colspan="3" style="text-align:center; color: var(--gray);">Failed to load referrals.</td></tr>';
+                console.error(err);
+            }
+        }
+
+        loadReferrals();
+    </script>
+</body>
+</html>

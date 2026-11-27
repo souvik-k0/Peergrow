@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Deposit Requests | Admin</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/admin">📊 Overview</a>
+                <a href="/admin/users">👥 User Management</a>
+                <a href="/admin/deposits" class="active">💰 Deposits</a>
+                <a href="/admin/withdrawals">💸 Withdrawals</a>
+                <a href="/admin/buddy">🤝 Wealth Buddy</a>
+                <a href="/admin/income">📈 Daily Income</a>
+                <a href="/admin/transactions">📝 Transactions</a>
+                
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>Deposit Approval</h1>
+            </header>
+
+            <div class="glass-card mb-4" style="padding: 15px;">
+                <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; align-items: end;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.8rem;">Filter by Role</label>
+                        <select id="role-filter" onchange="applyFilters()" style="padding: 8px 12px; font-size: 0.9rem;">
+                            <option value="all">All Roles</option>
+                            <option value="member">Level 1 Member</option>
+                            <option value="submember">Level 2 Member</option>
+                            <option value="independent">Independent</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.8rem;">Time Period</label>
+                        <select id="time-filter" onchange="applyFilters()" style="padding: 8px 12px; font-size: 0.9rem;">
+                            <option value="all">All Time</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                            <option value="year">This Year</option>
+                        </select>
+                    </div>
+                    <div style="padding-bottom: 10px;">
+                        <span id="results-count" style="font-size: 0.85rem; font-weight: 600; color: var(--primary);">Loading data...</span>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="glass-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Amount</th>
+                                <th>Method / TX ID</th>
+                                <th>Proof</th>
+                                <th>Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="deposits-table">
+                            <!-- Content here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Centered Modal for Proof View -->
+    <div id="proof-modal" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 2000; display: none; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); justify-content: center; align-items: center; padding: 20px;">
+        <div class="glass-card" style="max-width: 600px; width: 100%; text-align: center; position: relative; border: 1px solid rgba(255,255,255,0.1);">
+            <div id="proof-error" style="display: none; color: var(--danger); margin-bottom: 20px; font-weight: 600;">⚠️ Proof image could not be loaded. Please verify the URL.</div>
+            <img id="proof-img" src="" style="max-width: 100%; max-height: 70vh; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); display: block; margin-left: auto; margin-right: auto;" onerror="handleProofError()">
+            <div class="flex justify-center">
+                <button class="btn-primary" onclick="document.getElementById('proof-modal').style.display='none'">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Robust Async Guard
+        async function checkAccess() {
+            if (!auth.isAuthenticated()) {
+                window.location.href = '../login.html';
+                return;
+            }
+            let user = auth.getUser();
+            if (!user || user.role !== 'superadmin') {
+                user = await auth.refreshUser();
+                if (!user || user.role !== 'superadmin') {
+                    window.location.href = '../login.html';
+                }
+            }
+        }
+        checkAccess();
+
+        let rawDeposits = [];
+
+        async function loadDeposits() {
+            try {
+                rawDeposits = await api.get('/admin/deposits');
+                applyFilters();
+            } catch (err) {
+                console.error('Failed to load deposits:', err);
+                alert('Connection error. Please try again.');
+            }
+        }
+
+        function applyFilters() {
+            const roleFilter = document.getElementById('role-filter').value;
+            const timeFilter = document.getElementById('time-filter').value;
+            const tableBody = document.getElementById('deposits-table');
+            
+            const now = new Date();
+            const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
+            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+            const startOfYear = new Date(now.getFullYear(), 0, 1);
+
+            const filtered = rawDeposits.filter(d => {
+                // Role Filter
+                if (roleFilter !== 'all' && (d.user?.role || "unknown") !== roleFilter) return false;
+
+                // Time Filter
+                const date = new Date(d.created_at);
+                if (timeFilter === 'week' && date < startOfWeek) return false;
+                if (timeFilter === 'month' && date < startOfMonth) return false;
+                if (timeFilter === 'year' && date < startOfYear) return false;
+
+                return true;
+            });
+
+            document.getElementById('results-count').innerText = `${filtered.length} Requests Found`;
+            tableBody.innerHTML = '';
+
+            filtered.forEach(d => {
+                const isPending = d.status === 'pending';
+                let roleLabel = (d.user?.role || "unknown").toUpperCase();
+                if ((d.user?.role || "unknown") === 'member') roleLabel = 'L1 Member';
+                else if ((d.user?.role || "unknown") === 'submember') roleLabel = 'L2 Member';
+                else if ((d.user?.role || "unknown") === 'independent') roleLabel = 'Independent';
+
+                const safeId = safeToken(d.id);
+                const row = `
+                    <tr>
+                        <td data-label="User">
+                            <div style="font-weight: 600;">${escapeHtml(d.user?.name || "Deleted User")}</div>
+                            <div style="font-size: 0.75rem; color: var(--gray); mb-1">${escapeHtml(d.user?.email || "N/A")}</div>
+                            <span class="status-badge" style="font-size: 0.65rem; background: rgba(30,58,138,0.1); color: #60a5fa; border: none; padding: 2px 6px;">${escapeHtml(roleLabel)}</span>
+                        </td>
+                        <td data-label="Amount" style="font-weight: 700; color: var(--success);">$${parseFloat(d.amount).toFixed(2)}</td>
+                        <td data-label="Method / TX ID" style="font-size: 0.85rem;">
+                            <div style="font-weight: 600;">${escapeHtml(d.payment_method)}</div>
+                            <div style="color: var(--gray); font-family: monospace;">ID: ${escapeHtml(d.transaction_id)}</div>
+                        </td>
+                        <td data-label="Proof">
+                            ${d.proof_url ? `<button class="btn-outline" style="padding: 4px 8px; font-size: 0.75rem;" onclick="viewProofById('${safeId}')">View Proof</button>` : 'N/A'}
+                        </td>
+                        <td data-label="Date" style="font-size: 0.85rem; color: var(--gray);">${new Date(d.created_at).toLocaleString()}</td>
+                        <td data-label="Action">
+                            ${isPending ? `
+                                <div class="flex gap-4">
+                                    <button class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem; background: var(--success);" onclick="processDeposit('${safeId}', 'approved')">Approve</button>
+                                    <button class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem; background: var(--danger);" onclick="processDeposit('${safeId}', 'rejected')">Reject</button>
+                                </div>
+                            ` : `<span class="status-badge badge-${safeToken(d.status)}">${escapeHtml(d.status)}</span>`}
+                        </td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+        }
+
+
+        async function processDeposit(depositId, action) {
+            let reason = '';
+            if (action === 'rejected') {
+                reason = prompt('Enter rejection reason (optional):');
+                if (reason === null) return; // User cancelled prompt
+            } else {
+                if (!confirm(`Are you sure you want to approve this deposit?`)) return;
+            }
+
+            const res = await api.post('/admin/approve-deposit', { depositId, action, reason });
+            if (res.error) alert(res.error);
+            loadDeposits();
+        }
+
+        function viewProofById(depositId) {
+            const d = rawDeposits.find(item => item.id === depositId);
+            if (!d || !d.proof_url) return;
+            const modal = document.getElementById('proof-modal');
+            const img = document.getElementById('proof-img');
+            const error = document.getElementById('proof-error');
+            
+            error.style.display = 'none';
+            img.style.display = 'block';
+            img.removeAttribute('src');
+            modal.style.display = 'flex';
+            api.loadProtectedMedia(d.proof_url, img);
+        }
+
+        function handleProofError() {
+            document.getElementById('proof-img').style.display = 'none';
+            document.getElementById('proof-error').style.display = 'block';
+        }
+
+        loadDeposits();
+    </script>
+
+</body>
+</html>

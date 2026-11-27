@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Deposit | Sub Member</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/submember">📊 Overview</a>
+                <a href="/submember/deposit" class="active">💰 Deposit</a>
+                <a href="/submember/withdraw">💸 Withdraw</a>
+                <a href="/submember/transactions">📝 Transactions</a>
+                <a href="/profile.html">👤 My Profile</a>
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>Deposit &amp; Wealth Buddy</h1>
+                <div class="user-profile">
+                    <div style="font-weight: 600;">Balance: $<span id="wallet-balance">0.00</span></div>
+                </div>
+            </header>
+
+            <div id="wealth-buddy-section" style="margin-bottom: 24px;"></div>
+
+            <div class="glass-card" style="max-width: 600px;">
+                <h3 style="margin-bottom: 16px;">Deposit Funds</h3>
+                <form id="deposit-form">
+                    <div class="form-group">
+                        <label for="amount">Amount ($) - Min $50</label>
+                        <input type="number" id="amount" step="0.01" min="50" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentMethod">Method</label>
+                        <select id="paymentMethod">
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="crypto_usdt">Crypto (USDT)</option>
+                            <option value="upi_gpay">UPI / GPay</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="transactionId">TX ID</label>
+                        <input type="text" id="transactionId" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="proofFile">Payment Proof (Optional)</label>
+                        <input type="file" id="proofFile" accept=".jpg, .jpeg, .png">
+                        <small style="color: var(--gray); display: block; margin-top: 5px;">Max file size: 2MB. Format: JPG or PNG.</small>
+                    </div>
+                    <button type="submit" class="btn-primary w-full mt-4" id="submit-btn">Submit Request</button>
+                </form>
+            </div>
+        </main>
+    </div>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        if (!auth.isAuthenticated() || auth.getUser()?.role !== 'submember') {
+            window.location.href = '../login.html';
+        }
+
+        let currentBalance = 0;
+
+        function renderWealthBuddy(status) {
+            const section = document.getElementById('wealth-buddy-section');
+            if (status === 'active') {
+                section.innerHTML = `<div class="glass-card" style="border-color: #16a34a; background: #071a10;"><strong style="color: #86efac;">🤝 Wealth Buddy Active — You are earning daily income!</strong></div>`;
+            } else if (status === 'pending') {
+                section.innerHTML = `<div class="glass-card" style="border-color: #d97706; background: #1c1400;"><strong style="color: #fde68a;">⏳ Wealth Buddy Activation Pending Admin Approval.</strong></div>`;
+            } else {
+                const canAfford = currentBalance >= 50;
+                section.innerHTML = `
+                    <div class="glass-card" style="max-width: 600px;">
+                        <h3>🤝 Wealth Buddy Activation</h3>
+                        <p style="color: var(--gray); font-size: 0.9rem; margin: 10px 0 14px;">One-time $50.00 fee to unlock daily income. Balance: $${currentBalance.toFixed(2)}</p>
+                        <button class="btn-primary w-full" id="wb-activate-btn" onclick="submitWealthBuddy()" ${!canAfford ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>
+                            ${canAfford ? '🚀 Activate Wealth Buddy — $50' : '⚠️ Insufficient Balance ($50 required)'}
+                        </button>
+                    </div>`;
+            }
+        }
+
+        async function submitWealthBuddy() {
+            if (!confirm('Activate Wealth Buddy for a one-time fee of $50?')) return;
+            const res = await api.post('/wallet/wealth-buddy/request', {});
+            if (res.error) alert(res.error);
+            else {
+                alert('✅ Wealth Buddy request submitted!');
+                loadData();
+            }
+        }
+
+        async function loadData() {
+            const wallet = await api.get('/wallet/balance');
+            currentBalance = (wallet && !wallet.error) ? parseFloat(wallet.balance) : 0;
+            document.getElementById('wallet-balance').innerText = currentBalance.toFixed(2);
+            const buddyRes = await api.get('/wallet/wealth-buddy/status');
+            renderWealthBuddy(buddyRes.wealth_buddy_status || 'inactive');
+        }
+
+        loadData();
+
+        document.getElementById('deposit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            try {
+                const formData = new FormData();
+                formData.append('amount', document.getElementById('amount').value);
+                formData.append('paymentMethod', document.getElementById('paymentMethod').value);
+                formData.append('transactionId', document.getElementById('transactionId').value);
+                const fileInput = document.getElementById('proofFile');
+                if (fileInput.files.length > 0) {
+                    const file = fileInput.files[0];
+                    if (file.size > 2 * 1024 * 1024) throw new Error('File size exceeds 2MB limit.');
+                    formData.append('proof', file);
+                }
+                const token = localStorage.getItem('access_token');
+                const response = await fetch(`${window.PEER_APP_BASE_PATH}/api/wallet/deposit`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${token}` },
+                    body: formData
+                });
+                const res = await response.json();
+                if (!response.ok) throw new Error(res.error || 'Failed to submit deposit');
+                alert('Submitted!');
+                window.location.href = window.appUrl('/submember');
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

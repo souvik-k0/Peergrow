@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Admin Login | Peergrow</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/auth.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="glass-card auth-card" style="border-top: 4px solid var(--primary);">
+            <div class="text-center mb-4">
+                <div class="logo" style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                    <img src="../images/logo.svg" alt="Peergrow Logo">
+                    <span style="font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; color: white; background: var(--primary); padding: 2px 10px; border-radius: 20px;">ADMIN</span>
+                </div>
+            </div>
+            <h2 class="text-center">Secure Portal</h2>
+            <p class="subtitle text-center">Authorized access only</p>
+            
+            <div id="error-alert" class="error-msg"></div>
+
+            <!-- Quick Fill Super Admin Helper -->
+            <div id="quick-fill-box" class="quick-fill-box" style="background: rgba(34, 197, 94, 0.05); border: 1px dashed rgba(34, 197, 94, 0.35); border-radius: 12px; padding: 12px 14px; margin-bottom: 20px;">
+                <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                    <span>⚡ Quick Fill Credentials</span>
+                    <span id="quick-fill-hint" style="color: var(--gray); font-weight: 400; text-transform: none; font-size: 0.75rem;">Click to fill</span>
+                </div>
+                <button type="button" class="quick-fill-btn w-full" onclick="quickFillAdmin()" style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--glass-border); color: #f1f5f9; padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--glass-border)'">
+                    <span>🛡️ Fill Demo Super Admin (admin@peergrow.com)</span>
+                </button>
+            </div>
+
+            <form id="admin-login-form">
+                <div class="form-group">
+                    <label>Admin ID / Email</label>
+                    <input type="email" id="email" autocomplete="username email" required>
+                </div>
+                <div class="form-group">
+                    <label class="flex justify-between">
+                        Password
+                    </label>
+                    <input type="password" id="password" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn-primary w-full mt-4" id="login-btn">Secure Login</button>
+            </form>
+
+            <div class="auth-footer" style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--glass-border); text-align: center;">
+                <a href="../login.html" class="btn-outline w-full" style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.85rem; padding: 10px 16px; border-radius: 10px; text-decoration: none;">
+                    <span style="font-size: 1rem;">&larr;</span>
+                    <span>Back to Member Login</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        function quickFillAdmin() {
+            document.getElementById('email').value = 'admin@peergrow.com';
+            document.getElementById('password').value = 'Admin@123';
+            const hint = document.getElementById('quick-fill-hint');
+            if (hint) {
+                hint.innerText = '✓ Admin credentials filled';
+                hint.style.color = '#4ade80';
+            }
+            document.getElementById('password').focus();
+        }
+
+        document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const btn = document.getElementById('login-btn');
+            const errorAlert = document.getElementById('error-alert');
+
+            btn.disabled = true;
+            btn.innerText = 'Authenticating...';
+            errorAlert.innerText = '';
+            errorAlert.style.display = 'none';
+
+            try {
+                const response = await auth.login(email, password);
+                if (response.error) {
+                    errorAlert.innerText = response.error;
+                    errorAlert.style.display = 'block';
+                } else if (response.token && response.user) {
+                     const user = response.user;
+                     if (user.role === 'superadmin') {
+                         window.location.href = 'index.html';
+                     } else {
+                         errorAlert.innerText = 'Access Denied: Admin privileges required.';
+                         errorAlert.style.display = 'block';
+                         localStorage.removeItem('access_token');
+                         localStorage.removeItem('user');
+                     }
+                }
+            } catch (err) {
+                errorAlert.innerText = 'System error. Try again.';
+                errorAlert.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Secure Login';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Member Dashboard | Peergrow</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/member" class="active">📊 Overview</a>
+                <a href="/member/wallet">💳 Wallet</a>
+                <a href="/member/withdraw">💸 Withdraw</a>
+                <a href="/member/referral">👥 My Referrals</a>
+                <a href="/member/transactions">📝 Transactions</a>
+                <a href="/profile.html">👤 My Profile</a>
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>Welcome, <span id="user-name">Member</span></h1>
+                <div class="user-profile">
+                    <div id="parent-container" style="display: none; margin-right: 20px; text-align: right;">
+                        <span style="font-size: 0.75rem; color: var(--gray); display: block;">Managed By</span>
+                        <span id="parent-name" style="font-weight: 600; font-size: 0.9rem;">-</span>
+                    </div>
+                    <div id="user-level" class="status-badge badge-active">Level 1 Member</div>
+                </div>
+            </header>
+
+            <div id="kyc-banner-container" style="margin-bottom: 10px;"></div>
+            <div id="wb-banner-container" style="margin-bottom: 20px;"></div>
+
+            <div class="stats-grid">
+                <div class="glass-card stat-card">
+                    <h4>Wallet Balance</h4>
+                    <div class="value" id="wallet-balance">$0.00</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h4>Total Earnings</h4>
+                    <div class="value" id="total-credits" style="color: var(--success);">$0.00</div>
+                </div>
+                <div class="glass-card stat-card" id="referral-count-card">
+                    <h4>Total Referrals</h4>
+                    <div class="value" id="referral-count">0</div>
+                    <a href="/member/referral" style="font-size: 0.8rem; color: var(--primary);">View Tree →</a>
+                </div>
+            </div>
+
+            <div id="referral-section" class="glass-card">
+                <h3>Single-Use Invite Link</h3>
+                <p style="font-size: 0.85rem; color: var(--gray); margin-bottom: 10px;">Generate a unique signup link for a new recruit. This link is valid for only one signup.</p>
+                <div class="invite-row">
+                    <input type="text" id="referral-link" readonly placeholder="Click Generate to create a link...">
+                    <button class="btn-primary" onclick="generateInvite()" id="gen-btn">Generate</button>
+                    <button class="btn-outline" onclick="copyLink()">Copy</button>
+                </div>
+            </div>
+
+
+            <div class="glass-card mt-4">
+                <h3>Recent Activity</h3>
+                <div class="table-responsive" style="margin-top: 15px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Description</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="member-tx-table">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Guards - L1 members only
+        const _guardUser = auth.getUser();
+        if (!auth.isAuthenticated() || !_guardUser || _guardUser.role !== 'member') {
+            if (_guardUser && _guardUser.role === 'submember') {
+                window.location.href = `${window.PEER_APP_BASE_PATH}/submember/index.html`;
+            } else {
+                window.location.href = '../login.html';
+            }
+        }
+
+        async function loadMemberDash() {
+            await auth.refreshUser(); // Get latest role/parent info
+            const user = auth.getUser();
+            document.getElementById('user-name').innerText = user.name;
+
+            // Handle KYC Banner
+            const bannerContainer = document.getElementById('kyc-banner-container');
+            if (user.kyc_status === 'approved') {
+                bannerContainer.innerHTML = '';
+            } else if (user.kyc_status === 'submitted') {
+                bannerContainer.innerHTML = `<div style="background: #eff6ff; color: #3b82f6; padding: 15px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 10px; border: 1px solid #bfdbfe;">
+                    <span>⏳ Your Govt ID is currently under admin review. You cannot deposit until approved.</span>
+                </div>`;
+            } else if (user.kyc_status === 'rejected') {
+                bannerContainer.innerHTML = `<div style="background: #fef2f2; color: #ef4444; padding: 14px 18px; border-radius: 12px; border: 1px solid #fecaca;">
+                    <div style="font-weight: 600; margin-bottom: 10px;">❌ Your Govt ID was rejected (${escapeHtml(user.kyc_rejection_reason || 'Invalid Document')}). You must re-upload.</div>
+                    <a href="${window.appUrl('/profile.html')}" style="display: inline-block; padding: 7px 18px; font-size: 0.85rem; font-weight: 600; background: #ef4444; color: #fff; border-radius: 8px; text-decoration: none;">Update Now →</a>
+                </div>`;
+            } else {
+                bannerContainer.innerHTML = `<div style="background: #fffbeb; color: #d97706; padding: 14px 18px; border-radius: 12px; border: 1px solid #fde68a;">
+                    <div style="font-weight: 600; margin-bottom: 10px;">⚠️ Please upload your Govt ID to activate deposits.</div>
+                    <a href="${window.appUrl('/profile.html')}" style="display: inline-block; padding: 7px 18px; font-size: 0.85rem; font-weight: 600; background: #d97706; color: #fff; border-radius: 8px; text-decoration: none;">Complete KYC →</a>
+                </div>`;
+            }
+            
+            // Wealth Buddy Banner
+            const wbBanner = document.getElementById('wb-banner-container');
+            const buddyStatus = user.wealth_buddy_status || 'inactive';
+            if (buddyStatus === 'active') {
+                wbBanner.innerHTML = `<div style="background: rgba(46,213,115,0.1); color: #2ed573; padding: 12px 18px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(46,213,115,0.25);">
+                    <span>🤝</span><span>Wealth Buddy Active — You are earning daily income.</span>
+                </div>`;
+            } else if (buddyStatus === 'pending') {
+                wbBanner.innerHTML = `<div style="background: rgba(251,191,36,0.1); color: #fbbf24; padding: 12px 18px; border-radius: 12px; font-weight: 600; border: 1px solid rgba(251,191,36,0.25);">
+                    <span>⏳ Wealth Buddy request pending admin approval.</span>
+                </div>`;
+            } else {
+                wbBanner.innerHTML = `<div style="background: rgba(239,68,68,0.08); color: #f87171; padding: 14px 18px; border-radius: 12px; border: 1px solid rgba(239,68,68,0.2);">
+                    <div style="font-weight: 600; margin-bottom: 10px;">🤝 Activate Wealth Buddy to start earning daily income.</div>
+                    <a href="${window.appUrl('/member/wallet')}" style="display: inline-block; padding: 7px 18px; font-size: 0.85rem; font-weight: 600; background: #f87171; color: #fff; border-radius: 8px; text-decoration: none;">Activate Now →</a>
+                </div>`;
+            }
+
+            // Dynamic Role Badge & Parent Info
+            const badge = document.getElementById('user-level');
+            const parentContainer = document.getElementById('parent-container');
+            const parentName = document.getElementById('parent-name');
+
+            if (user.role === 'member') {
+                badge.innerText = 'L1 Member';
+                badge.className = 'status-badge badge-active';
+                parentContainer.style.display = 'none';
+            } else if (user.role === 'submember') {
+                badge.innerText = 'L2 Member';
+                badge.className = 'status-badge badge-pending';
+                // Show parent info if available
+                if (user.parent_info) {
+                    parentContainer.style.display = 'block';
+                    parentName.innerText = user.parent_info.name;
+                }
+                // Hide referral link for L2
+                document.getElementById('referral-section').style.display = 'none';
+            }
+
+            try {
+                // 2. Load Wallet
+                const wallet = await api.get('/wallet/balance');
+                const usdBalance = parseFloat(wallet.balance) || 0;
+
+                document.getElementById('wallet-balance').innerText = `$${usdBalance.toFixed(2)}`;
+                document.getElementById('total-credits').innerText = `$${parseFloat(wallet.total_credits).toFixed(2)}`;
+
+                // 3. Load Referral Stats (only if L1)
+                if (user.role === 'member') {
+                    const refStats = await api.get('/referral/stats');
+                    document.getElementById('referral-count').innerText = refStats.totalReferrals || 0;
+                } else {
+                    document.getElementById('referral-count-card').style.display = 'none';
+                }
+
+
+                // 3. Load Transactions
+                const txs = await api.get('/wallet/transactions');
+                const table = document.getElementById('member-tx-table');
+                table.innerHTML = '';
+                txs.slice(0, 5).forEach(tx => {
+                    table.innerHTML += `
+                        <tr>
+                            <td data-label="Type"><span class="status-badge badge-${safeToken(tx.type)}">${escapeHtml(tx.type)}</span></td>
+                            <td data-label="Amount" style="font-weight: 600;">$${Number(tx.amount || 0).toFixed(2)}</td>
+                            <td data-label="Description" style="color: var(--gray)">${escapeHtml(tx.description)}</td>
+                            <td data-label="Date" style="font-size: 0.85rem;">${new Date(tx.created_at).toLocaleDateString()}</td>
+                        </tr>
+                    `;
+                });
+
+            } catch (err) { console.error(err); }
+        }
+
+        async function generateInvite() {
+            const btn = document.getElementById('gen-btn');
+            btn.innerText = '...';
+            btn.disabled = true;
+
+            try {
+                const res = await api.post('/invites/generate');
+                if (res.error) throw new Error(res.error);
+                
+                const link = `${window.location.origin}${window.PEER_APP_BASE_PATH}/register.html?ref=${res.code}`;
+                document.getElementById('referral-link').value = link;
+                alert('Invite link generated! It will expire after one signup.');
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.innerText = 'Generate';
+                btn.disabled = false;
+            }
+        }
+
+        async function copyLink() {
+            const el = document.getElementById('referral-link');
+            if (!el.value || el.value.startsWith('Click')) return;
+            try {
+                await navigator.clipboard.writeText(el.value);
+            } catch {
+                el.select();
+                document.execCommand('copy');
+            }
+            alert('Referral link copied!');
+        }
+
+
+        loadMemberDash();
+    </script>
+</body>
+</html>

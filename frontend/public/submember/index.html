@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Sub Member Dashboard | Peergrow</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/submember" class="active">📊 Overview</a>
+                <a href="/submember/deposit">💰 Deposit</a>
+                <a href="/submember/withdraw">💸 Withdraw</a>
+                <a href="/submember/transactions">📝 Transactions</a>
+                <a href="/profile.html">👤 My Profile</a>
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>Sub Member Panel</h1>
+                <div class="user-level status-badge" style="background: rgba(236,72,153,0.1); color: var(--secondary);">Level 2 Member</div>
+            </header>
+
+            <div id="kyc-banner-container" style="margin-bottom: 10px;"></div>
+            <div id="wb-banner-container" style="margin-bottom: 20px;"></div>
+
+            <div class="stats-grid">
+                <div class="glass-card stat-card">
+                    <h4>Available Balance</h4>
+                    <div class="value" id="sub-balance">$0.00</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h4>Total Earnings</h4>
+                    <div class="value" id="sub-credits" style="color: var(--success);">$0.00</div>
+                </div>
+            </div>
+
+            <!-- Sponsor Info -->
+            <div class="glass-card mt-4" style="border-left: 4px solid var(--secondary);">
+                <h3>Your Sponsor</h3>
+                <p id="sponsor-info" style="color: var(--gray); margin-top: 8px; font-size: 0.9rem;">Loading...</p>
+            </div>
+
+            <div class="glass-card mt-4">
+                <h3>Recent Activity</h3>
+                <div class="table-responsive" style="margin-top: 15px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sub-tx-table">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Guards
+        if (!auth.isAuthenticated() || auth.getUser()?.role !== 'submember') {
+            window.location.href = '../login.html';
+        }
+
+        async function loadSubDash() {
+            const user = (await auth.refreshUser()) || auth.getUser();
+            try {
+                // Handle KYC Banner
+                const bannerContainer = document.getElementById('kyc-banner-container');
+                if (user.kyc_status === 'approved') {
+                    bannerContainer.innerHTML = '';
+                } else if (user.kyc_status === 'submitted') {
+                    bannerContainer.innerHTML = `<div style="background: #eff6ff; color: #3b82f6; padding: 15px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 10px; border: 1px solid #bfdbfe;">
+                        <span>⏳ Your Govt ID is currently under admin review. You cannot deposit until approved.</span>
+                    </div>`;
+                } else if (user.kyc_status === 'rejected') {
+                    bannerContainer.innerHTML = `<div style="background: #fef2f2; color: #ef4444; padding: 14px 18px; border-radius: 12px; border: 1px solid #fecaca;">
+                        <div style="font-weight: 600; margin-bottom: 10px;">❌ Your Govt ID was rejected (${escapeHtml(user.kyc_rejection_reason || 'Invalid Document')}). You must re-upload.</div>
+                        <a href="${window.appUrl('/profile.html')}" style="display: inline-block; padding: 7px 18px; font-size: 0.85rem; font-weight: 600; background: #ef4444; color: #fff; border-radius: 8px; text-decoration: none;">Update Now →</a>
+                    </div>`;
+                } else {
+                    bannerContainer.innerHTML = `<div style="background: #fffbeb; color: #d97706; padding: 14px 18px; border-radius: 12px; border: 1px solid #fde68a;">
+                        <div style="font-weight: 600; margin-bottom: 10px;">⚠️ Please upload your Govt ID to activate deposits.</div>
+                        <a href="${window.appUrl('/profile.html')}" style="display: inline-block; padding: 7px 18px; font-size: 0.85rem; font-weight: 600; background: #d97706; color: #fff; border-radius: 8px; text-decoration: none;">Complete KYC →</a>
+                    </div>`;
+                }
+                
+                // Wealth Buddy Banner
+                const wbBanner = document.getElementById('wb-banner-container');
+                const buddyStatus = user.wealth_buddy_status || 'inactive';
+                if (buddyStatus === 'active') {
+                    wbBanner.innerHTML = `<div style="background: rgba(46,213,115,0.1); color: #2ed573; padding: 12px 18px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(46,213,115,0.25);">
+                        <span>🤝</span><span>Wealth Buddy Active — You are earning daily income.</span>
+                    </div>`;
+                } else if (buddyStatus === 'pending') {
+                    wbBanner.innerHTML = `<div style="background: rgba(251,191,36,0.1); color: #fbbf24; padding: 12px 18px; border-radius: 12px; font-weight: 600; border: 1px solid rgba(251,191,36,0.25);">
+                        <span>⏳ Wealth Buddy request pending admin approval.</span>
+                    </div>`;
+                } else {
+                    wbBanner.innerHTML = `<div style="background: rgba(239,68,68,0.08); color: #f87171; padding: 14px 18px; border-radius: 12px; border: 1px solid rgba(239,68,68,0.2);">
+                        <div style="font-weight: 600; margin-bottom: 10px;">🤝 Activate Wealth Buddy to start earning daily income.</div>
+                        <a href="${window.appUrl('/submember/deposit')}" style="display: inline-block; padding: 7px 18px; font-size: 0.85rem; font-weight: 600; background: #f87171; color: #fff; border-radius: 8px; text-decoration: none;">Activate Now →</a>
+                    </div>`;
+                }
+
+                // 2. Load Wallet
+                const wallet = await api.get('/wallet/balance');
+                const usdBalance = parseFloat(wallet.balance) || 0;
+
+                document.getElementById('sub-balance').innerText = `$${usdBalance.toFixed(2)}`;
+                document.getElementById('sub-credits').innerText = `$${parseFloat(wallet.total_credits).toFixed(2)}`;
+
+                // 2. Load Sponsor Info
+                const me = await api.get('/auth/me');
+                const sponsorEl = document.getElementById('sponsor-info');
+                if (me && me.parent_info) {
+                    sponsorEl.innerHTML = `<strong style="color: var(--text);">👤 ${escapeHtml(me.parent_info.name)}</strong>`;
+                } else {
+                    sponsorEl.innerText = 'No sponsor information available.';
+                }
+
+                // 3. Load Transactions
+                const txs = await api.get('/wallet/transactions');
+                const table = document.getElementById('sub-tx-table');
+                table.innerHTML = '';
+                txs.slice(0, 5).forEach(tx => {
+                    table.innerHTML += `
+                        <tr>
+                            <td data-label="Type"><span class="status-badge badge-${safeToken(tx.type)}">${escapeHtml(tx.type)}</span></td>
+                            <td data-label="Amount" style="font-weight: 600;">$${Number(tx.amount || 0).toFixed(2)}</td>
+                            <td data-label="Date" style="font-size: 0.85rem;">${new Date(tx.created_at).toLocaleDateString()}</td>
+                        </tr>
+                    `;
+                });
+
+            } catch (err) { console.error(err); }
+        }
+        loadSubDash();
+    </script>
+</body>
+</html>

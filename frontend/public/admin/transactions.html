@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Transaction History | Admin</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/admin">📊 Overview</a>
+                <a href="/admin/users">👥 User Management</a>
+                <a href="/admin/deposits">💰 Deposits</a>
+                <a href="/admin/withdrawals">💸 Withdrawals</a>
+                <a href="/admin/buddy">🤝 Wealth Buddy</a>
+                <a href="/admin/income">📈 Daily Income</a>
+                <a href="/admin/transactions" class="active">📝 Transactions</a>
+                
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>Global Transactions</h1>
+            </header>
+
+            <div class="glass-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Description</th>
+                                <th>Reference ID</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tx-table">
+                            <!-- Content -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Robust Async Guard
+        async function checkAccess() {
+            if (!auth.isAuthenticated()) {
+                window.location.href = '../login.html';
+                return;
+            }
+            let user = auth.getUser();
+            if (!user || user.role !== 'superadmin') {
+                user = await auth.refreshUser();
+                if (!user || user.role !== 'superadmin') {
+                    window.location.href = '../login.html';
+                }
+            }
+        }
+        checkAccess();
+
+        async function loadTransactions() {
+            const txs = await api.get('/admin/transactions');
+            const tableBody = document.getElementById('tx-table');
+            tableBody.innerHTML = '';
+
+            txs.forEach(tx => {
+                const row = `
+                    <tr>
+                        <td data-label="User">
+                            <div style="font-weight: 600;">${escapeHtml(tx.user?.name || "Deleted User")}</div>
+                            <div style="font-size: 0.75rem; color: var(--gray);">${escapeHtml(tx.user?.email || "N/A")}</div>
+                        </td>
+                        <td data-label="Type"><span class="status-badge badge-${safeToken(tx.type)}">${escapeHtml(tx.type)}</span></td>
+                        <td data-label="Amount" style="font-weight: 700;">$${Number(tx.amount || 0).toFixed(2)}</td>
+                        <td data-label="Description" style="color: var(--gray); font-size: 0.9rem;">${escapeHtml(tx.description)}</td>
+                        <td data-label="Reference ID" style="font-size: 0.75rem; font-family: monospace; color: var(--gray);">${escapeHtml(tx.reference_id || '-')}</td>
+                        <td data-label="Date" style="font-size: 0.85rem;">${new Date(tx.created_at).toLocaleString()}</td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+        }
+        loadTransactions();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,202 @@
+.auth-container {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    padding-top: max(20px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: transparent;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 450px;
+    padding: 36px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    border-radius: var(--radius);
+    box-sizing: border-box;
+}
+
+.auth-card h2 {
+    font-size: 1.3rem;
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+/* 18:9 to 21:9 Portrait Phones (e.g. 344x882, 390x844, 412x915) */
+@media (max-width: 480px) {
+    .auth-container {
+        padding: 12px;
+        padding-top: max(20px, env(safe-area-inset-top, 0px));
+        padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+        align-items: center;
+    }
+
+    .auth-card {
+        padding: 22px 18px;
+        border-radius: 14px;
+    }
+
+    .auth-card h2 {
+        font-size: 1.2rem;
+    }
+
+    .auth-card p.subtitle {
+        margin-bottom: 20px;
+    }
+
+    .form-row-2 {
+        grid-template-columns: 1fr !important;
+        gap: 0 !important;
+    }
+}
+
+/* 18:9 & 21:9 Mobile Landscape (e.g. 844x390, 915x412) */
+@media (orientation: landscape) and (max-height: 540px) {
+    .auth-container {
+        align-items: flex-start;
+        padding: 12px max(16px, env(safe-area-inset-left, 0px)) 16px max(16px, env(safe-area-inset-right, 0px));
+    }
+
+    .auth-card {
+        max-width: 560px;
+        padding: 18px 22px;
+        margin: 0 auto;
+    }
+
+    .auth-card .logo img {
+        height: 36px !important;
+    }
+
+    .auth-card p.subtitle {
+        margin-bottom: 12px;
+        font-size: 0.85rem;
+    }
+
+    .form-group {
+        margin-bottom: 10px;
+    }
+}
+
+/* 18:9 & 21:9 Ultrawide Desktops (2560x1080, 3440x1440) */
+@media (min-aspect-ratio: 18/9) and (min-width: 1200px) {
+    .auth-card {
+        max-width: 480px;
+        padding: 40px;
+    }
+}
+
+/* 16:9 Compact Height Screens (e.g., 360x640, 375x667 portrait, or landscape mode) */
+@media (max-height: 700px) {
+    .auth-container {
+        align-items: flex-start;
+        padding-top: max(12px, env(safe-area-inset-top, 0px));
+        padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    }
+
+    .auth-card {
+        padding: 18px 16px;
+    }
+
+    .auth-card p.subtitle {
+        margin-bottom: 14px;
+    }
+
+    .form-group {
+        margin-bottom: 12px;
+    }
+
+    .logo img {
+        height: 42px !important;
+    }
+
+    .quick-fill-box {
+        margin-bottom: 14px !important;
+        padding: 8px 10px !important;
+    }
+}
+
+/* 21:9 Ultra-Narrow Screens (width <= 360px, e.g. 344px - 360px) */
+@media (max-width: 360px) {
+    .auth-container {
+        padding: 8px;
+        padding-top: max(16px, env(safe-area-inset-top, 0px));
+        padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    }
+
+    .auth-card {
+        padding: 16px 12px;
+        border-radius: 10px;
+    }
+
+    .auth-card h2 {
+        font-size: 1.1rem;
+    }
+
+    .quick-fill-box {
+        padding: 8px !important;
+    }
+
+    .quick-fill-btn {
+        font-size: 0.72rem !important;
+        padding: 6px 8px !important;
+    }
+
+    input {
+        padding: 10px 12px;
+        font-size: 15px;
+    }
+}
+
+.auth-card p.subtitle {
+    color: var(--gray);
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+    color: var(--gray);
+}
+
+.auth-footer {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 0.95rem;
+    color: var(--gray);
+}
+
+.auth-footer a {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.auth-footer a:hover {
+    text-decoration: underline;
+}
+
+.error-msg {
+    color: var(--danger);
+    background: rgba(239, 68, 68, 0.1);
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    display: none;
+}

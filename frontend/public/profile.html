@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My Profile - Peergrow</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .profile-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            margin-bottom: 30px;
+        }
+        /* Mobile-optimized small buttons */
+        .btn-auto {
+            width: auto !important;
+            padding: 8px 20px !important;
+            font-size: 0.9rem !important;
+        }
+        @media (max-width: 640px) {
+            .btn-auto {
+                width: 100% !important;
+            }
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--gray);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            color: #f1f5f9;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+        }
+        .hierarchy-box {
+            background: rgba(255, 255, 255, 0.01);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px dashed var(--glass-border);
+            margin-top: 10px;
+        }
+        .danger-zone {
+            border: 2px solid rgba(239, 68, 68, 0.2);
+            padding: 20px;
+            border-radius: 12px;
+            background: rgba(239, 68, 68, 0.02);
+        }
+        .btn-save {
+            background: var(--primary);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .btn-save:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+        }
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="logo"><img src="images/logo.svg" alt="Peergrow Logo" ></div>
+        <nav id="sidebar-nav">
+            <!-- Dynamic links based on role -->
+        </nav>
+        <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid var(--glass-border);">
+            <a href="#" onclick="auth.logout()" style="display:flex; align-items:center; color:#ef4444; font-weight:600; gap:10px; padding:10px; text-decoration:none;">
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <main class="content">
+        <div class="top-bar">
+            <button class="menu-toggle" id="mobile-toggle">☰</button>
+            <h1>My Profile</h1>
+        </div>
+
+        <div id="alert-box" style="display:none; padding:15px; border-radius:10px; margin-bottom:20px;"></div>
+
+        <div class="grid-2">
+            <!-- Left Column: Personal & Hierarchy -->
+            <div class="profile-card">
+                <h3 style="margin-bottom: 20px;">Personal Details</h3>
+                <div class="form-group">
+                    <label>Member ID (Auto-generated)</label>
+                    <input type="text" id="profile-member-id" readonly style="background: rgba(255, 255, 255, 0.01); font-weight: 700; color: var(--primary); border-color: var(--glass-border);">
+                </div>
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="profile-name" value="">
+                </div>
+                <div class="form-group">
+                    <label>Email Address (Read-only)</label>
+                    <input type="email" id="profile-email" readonly style="background: rgba(255, 255, 255, 0.01); border-color: var(--glass-border);">
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="text" id="profile-phone" value="">
+                </div>
+
+                <div style="text-align: left;">
+                    <button class="btn-save btn-auto" id="btn-save-main" onclick="saveProfile()">Save Changes</button>
+                </div>
+                
+                <h4 style="margin-top: 30px; margin-bottom: 10px;">Hierarchy Information</h4>
+                <div class="hierarchy-box">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="color: var(--gray); font-size: 0.9rem;">Current Level:</span>
+                        <span id="profile-role" style="font-weight: 700; color: var(--primary);">L1 MEMBER</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--gray); font-size: 0.9rem;">Sponsor / Parent:</span>
+                        <span id="profile-parent" style="font-weight: 600;">System Admin</span>
+                    </div>
+                    <div style="margin-top: 20px; padding-top: 15px; border-top: 1px dashed var(--glass-border); text-align: left;">
+                        <button class="btn-primary btn-auto" onclick="openPasswordModal()" style="background: var(--secondary);">🔒 Change Password</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Payments & Security -->
+            <div id="right-column-sections">
+                <div class="profile-card" id="bank-details-section">
+                    <h3 style="margin-bottom: 20px;">Bank & Payment Details</h3>
+                    <div class="form-group">
+                        <label>Bank Name</label>
+                        <input type="text" id="profile-bank-name">
+                    </div>
+                    <div class="form-group">
+                        <label>Account Number</label>
+                        <input type="text" id="profile-bank-account">
+                    </div>
+                    <div class="form-group">
+                        <label>IFSC Code</label>
+                        <input type="text" id="profile-bank-ifsc">
+                    </div>
+                    <div class="form-group">
+                        <label>UPI ID</label>
+                        <input type="text" id="profile-upi-id">
+                    </div>
+                </div>
+
+                <div class="profile-card" id="kyc-section">
+                    <h3 style="margin-bottom: 20px;">Identity Verification (KYC)</h3>
+                    <div id="kyc-status-badge" style="margin-bottom: 15px;"></div>
+                    
+                    <div id="kyc-bank-alert" style="display:none; padding:10px; background:#fef2f2; border:1px solid #fee2e2; border-radius:8px; color:#ef4444; font-size:0.8rem; margin-bottom:15px; font-weight:600;">
+                        ⚠️ Please fill and save your Bank & Payment Details before uploading your ID.
+                    </div>
+                    
+                    <form id="kyc-form">
+                        <div class="form-group">
+                            <label>Government ID (Passport, Aadhaar, Voter ID)</label>
+                            <input type="file" id="profile-gov-id" accept=".jpg, .jpeg, .png">
+                            <small style="color: var(--gray); display: block; margin-top: 5px;">Max file size: 1MB. Format: JPG or PNG.</small>
+                        </div>
+                        <div style="text-align: left; margin-top: 15px;">
+                            <button type="submit" class="btn-primary btn-auto" id="btn-upload-id" style="background: #3b82f6;">Upload & Verify</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="profile-card danger-zone" id="danger-zone-section">
+                    <h3 style="color: #ef4444; margin-bottom: 10px;">Danger Zone</h3>
+                    <p style="font-size: 0.85rem; color: var(--gray); margin-bottom: 20px;">
+                        Requesting account deletion will flag your account for removal by the administrator. 
+                        Your data will be permanently deleted after review.
+                    </p>
+                    <div style="text-align: left;">
+                        <button class="btn-danger btn-auto" id="btn-delete" onclick="requestDeletion()">Request Account Deletion</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Change Password Modal -->
+    <div id="password-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+        <div style="background: rgba(9, 13, 16, 0.95); border: 1px solid var(--glass-border); border-radius:14px; width:100%; max-width:400px; margin:20px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); overflow:hidden;">
+            <!-- Modal Header -->
+            <div style="padding:18px 22px; border-bottom:1px solid var(--glass-border); display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="margin:0; font-size:1.1rem; color:var(--primary);">Change Password</h3>
+                <button onclick="closePasswordModal()" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--gray); line-height:1;">✕</button>
+            </div>
+
+            <!-- Step 1: Verify Current Password -->
+            <div id="password-step-1" style="padding:22px;">
+                <p style="font-size: 0.9rem; color: var(--gray); margin-bottom: 15px;">Please enter your current password to continue.</p>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Current Password</label>
+                    <input type="password" id="modal-current-password" style="margin-bottom: 15px;">
+                </div>
+                <button id="btn-verify-password" onclick="verifyCurrentPassword()" class="btn-primary" style="width:100%;">Verify & Continue</button>
+            </div>
+
+            <!-- Step 2: Set New Password (Hidden initially) -->
+            <div id="password-step-2" style="padding:22px; display:none;">
+                <p style="font-size: 0.9rem; color: var(--success); margin-bottom: 15px;">✅ Current password verified.</p>
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" id="modal-new-password">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>Confirm New Password</label>
+                    <input type="password" id="modal-confirm-password" style="margin-bottom: 15px;">
+                </div>
+                <button id="btn-set-password" onclick="submitNewPassword()" class="btn-primary" style="width:100%; background: var(--success);">Update Password</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/sidebar.js"></script>
+    <script>
+        // Guard
+        if (!auth.isAuthenticated()) {
+            window.location.href = 'login.html';
+        }
+
+        async function initProfile() {
+            // Render sidebar instantly using cached role so it doesn't pop in late
+            const cachedUser = auth.getUser();
+            if (cachedUser && cachedUser.role) {
+                renderSidebar(cachedUser.role);
+            }
+
+            const user = await api.get('/auth/me');
+            if (user.error) {
+                console.error(user.error);
+                return;
+            }
+
+            // Fill basic info
+            document.getElementById('profile-member-id').value = user.member_id || 'Legacy (Needs Update)';
+            document.getElementById('profile-name').value = user.name || '';
+            document.getElementById('profile-email').value = user.email || '';
+            document.getElementById('profile-phone').value = user.phone || '';
+            
+            // Fill Bank info
+            document.getElementById('profile-bank-name').value = user.bank_name || '';
+            document.getElementById('profile-bank-account').value = user.bank_account || '';
+            document.getElementById('profile-bank-ifsc').value = user.bank_ifsc || '';
+            document.getElementById('profile-upi-id').value = user.upi_id || '';
+
+            // Handle UI removal for Superadmin
+            if (user.role === 'superadmin') {
+                const bankSection = document.getElementById('bank-details-section');
+                const dangerSection = document.getElementById('danger-zone-section');
+                const kycSection = document.getElementById('kyc-section');
+                const rightCol = document.getElementById('right-column-sections');
+                
+                if (bankSection) bankSection.style.display = 'none';
+                if (dangerSection) dangerSection.style.display = 'none';
+                if (kycSection) kycSection.style.display = 'none';
+                
+                // Optional: For superadmin, make it a single column by hiding the empty right div if you want
+                // rightCol.style.display = 'none'; 
+            }
+
+            // Handle role display
+            let roleLabel = user.role.toUpperCase();
+            if (user.role === 'superadmin') roleLabel = 'SYSTEM ADMIN';
+            else if (user.role === 'member') roleLabel = 'L1 MEMBER';
+            else if (user.role === 'submember') roleLabel = 'L2 MEMBER';
+            document.getElementById('profile-role').innerText = roleLabel;
+
+            // Handle parent display
+            const parentName = user.parent_info ? user.parent_info.name : (user.role === 'member' ? 'System Admin' : '-');
+            document.getElementById('profile-parent').innerText = parentName;
+
+            // Handle status
+            if (user.status === 'pending_deletion') {
+                const btn = document.getElementById('btn-delete');
+                if (btn) {
+                    btn.innerText = 'Deletion Pending...';
+                    btn.disabled = true;
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                }
+            }
+
+            // Handle KYC Status UI
+            const kycBadge = document.getElementById('kyc-status-badge');
+            const kycForm = document.getElementById('kyc-form');
+            if (kycBadge) {
+                if (user.kyc_status === 'approved') {
+                    kycBadge.innerHTML = `<span class="status-badge" style="background: rgba(34, 197, 94, 0.1); color: var(--success); padding: 8px 12px; font-weight: 700; border-radius: 8px;">✅ Verified Account</span>`;
+                    if (kycForm) kycForm.style.display = 'none';
+                } else if (user.kyc_status === 'submitted') {
+                    kycBadge.innerHTML = `<span class="status-badge" style="background: #eff6ff; color: #3b82f6; padding: 8px 12px; font-weight: 700; border-radius: 8px;">⏳ Under Review</span>`;
+                    if (kycForm) kycForm.style.display = 'none';
+                } else if (user.kyc_status === 'rejected') {
+                    kycBadge.innerHTML = `<span class="status-badge" style="background: #fef2f2; color: #ef4444; padding: 8px 12px; font-weight: 700; border-radius: 8px;">❌ Rejected</span>
+                    <p style="color: #ef4444; font-size: 0.8rem; margin-top: 10px; margin-bottom: 0;">Reason: ${escapeHtml(user.kyc_rejection_reason || 'Invalid document')}. Please upload a valid document.</p>`;
+                } else {
+                    kycBadge.innerHTML = `<span class="status-badge" style="background: #f1f5f9; color: #64748b; padding: 8px 12px; font-weight: 700; border-radius: 8px;">⚠️ Verification Pending</span>`;
+                }
+            }
+
+            // check bank details to enable/disable KYC
+            validateKycSection();
+
+            // Load Sidebar based on role
+            renderSidebar(user.role);
+        }
+
+        function validateKycSection() {
+            const hasBank = document.getElementById('profile-bank-name').value.trim() && 
+                           document.getElementById('profile-bank-account').value.trim() && 
+                           document.getElementById('profile-bank-ifsc').value.trim();
+            
+            const btn = document.getElementById('btn-upload-id');
+            const alertMsg = document.getElementById('kyc-bank-alert');
+            
+            if (!hasBank) {
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+                btn.style.cursor = 'not-allowed';
+                btn.title = "Please fill and save bank details first";
+                if (alertMsg) alertMsg.style.display = 'block';
+            } else {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btn.style.cursor = 'pointer';
+                btn.title = "";
+                if (alertMsg) alertMsg.style.display = 'none';
+            }
+        }
+
+        function renderSidebar(role) {
+            const nav = document.getElementById('sidebar-nav');
+            if (role === 'superadmin') {
+                nav.innerHTML = `
+                    <a href="${window.appUrl('/admin/index.html')}">📊 Overview</a>
+                    <a href="${window.appUrl('/admin/users.html')}">👥 User Management</a>
+                    <a href="${window.appUrl('/admin/deposits.html')}">💰 Deposits</a>
+                    <a href="${window.appUrl('/admin/withdrawals.html')}">💸 Withdrawals</a>
+                    <a href="${window.appUrl('/admin/buddy.html')}">🤝 Wealth Buddy</a>
+                    <a href="${window.appUrl('/admin/income.html')}">📈 Daily Income</a>
+                    <a href="${window.appUrl('/admin/transactions.html')}">📝 Transactions</a>
+                    <a href="${window.appUrl('/profile.html')}" class="active">👤 My Profile</a>
+                `;
+            } else if (role === 'independent') {
+                nav.innerHTML = `
+                    <a href="${window.appUrl('/independent/index.html')}">📊 Overview</a>
+                    <a href="${window.appUrl('/independent/wallet.html')}">💳 Wallet</a>
+                    <a href="${window.appUrl('/independent/withdraw.html')}">💸 Withdraw</a>
+                    <a href="${window.appUrl('/independent/transactions.html')}">📝 Transactions</a>
+                    <a href="${window.appUrl('/independent/referrals.html')}">🔗 My Referrals</a>
+                    <a href="${window.appUrl('/profile.html')}" class="active">👤 My Profile</a>
+                `;
+            } else if (role === 'ind_member') {
+                nav.innerHTML = `
+                    <a href="${window.appUrl('/ind-member/index.html')}">📊 Overview</a>
+                    <a href="${window.appUrl('/ind-member/wallet.html')}">💳 Wallet</a>
+                    <a href="${window.appUrl('/ind-member/withdraw.html')}">💸 Withdraw</a>
+                    <a href="${window.appUrl('/ind-member/transactions.html')}">📝 Transactions</a>
+                    <a href="${window.appUrl('/profile.html')}" class="active">👤 My Profile</a>
+                `;
+            } else if (role === 'submember') {
+                nav.innerHTML = `
+                    <a href="${window.appUrl('/submember/index.html')}">📊 Overview</a>
+                    <a href="${window.appUrl('/submember/deposit.html')}">💰 Deposit</a>
+                    <a href="${window.appUrl('/submember/withdraw.html')}">💸 Withdraw</a>
+                    <a href="${window.appUrl('/submember/transactions.html')}">📝 Transactions</a>
+                    <a href="${window.appUrl('/profile.html')}" class="active">👤 My Profile</a>
+                `;
+            } else {
+                nav.innerHTML = `
+                    <a href="${window.appUrl('/member/index.html')}">📊 Overview</a>
+                    <a href="${window.appUrl('/member/wallet.html')}">💳 Wallet</a>
+                    <a href="${window.appUrl('/member/withdraw.html')}">💸 Withdraw</a>
+                    <a href="${window.appUrl('/member/referral.html')}">👥 My Referrals</a>
+                    <a href="${window.appUrl('/member/transactions.html')}">📝 Transactions</a>
+                    <a href="${window.appUrl('/profile.html')}" class="active">👤 My Profile</a>
+                `;
+            }
+        }
+
+        // === Change Password Modal Logic ===
+        let verifiedCurrentPassword = '';
+
+        function openPasswordModal() {
+            document.getElementById('password-modal').style.display = 'flex';
+            document.getElementById('password-step-1').style.display = 'block';
+            document.getElementById('password-step-2').style.display = 'none';
+            document.getElementById('modal-current-password').value = '';
+            document.getElementById('modal-new-password').value = '';
+            document.getElementById('modal-confirm-password').value = '';
+            verifiedCurrentPassword = '';
+        }
+
+        function closePasswordModal() {
+            document.getElementById('password-modal').style.display = 'none';
+        }
+
+        // Close modal when clicking backdrop
+        document.getElementById('password-modal').addEventListener('click', function(e) {
+            if (e.target === this) closePasswordModal();
+        });
+
+        async function verifyCurrentPassword() {
+            const currentPwd = document.getElementById('modal-current-password').value;
+            const btn = document.getElementById('btn-verify-password');
+
+            if (!currentPwd) {
+                alert('Please enter your current password.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Verifying...';
+
+            try {
+                const res = await api.post('/auth/verify-password', { currentPassword: currentPwd });
+                if (res.error) throw new Error(res.error);
+
+                // Success! Move to step 2
+                verifiedCurrentPassword = currentPwd;
+                document.getElementById('password-step-1').style.display = 'none';
+                document.getElementById('password-step-2').style.display = 'block';
+            } catch (err) {
+                alert(err.message || 'Incorrect password.');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Verify & Continue';
+            }
+        }
+
+        async function submitNewPassword() {
+            const newPwd = document.getElementById('modal-new-password').value;
+            const confirmPwd = document.getElementById('modal-confirm-password').value;
+            const btn = document.getElementById('btn-set-password');
+
+            if (!newPwd || !confirmPwd) {
+                alert('Please fill in both new password fields.');
+                return;
+            }
+
+            if (newPwd !== confirmPwd) {
+                alert('New passwords do not match.');
+                return;
+            }
+
+            if (newPwd.length < 8) {
+                alert('New password must be at least 8 characters long.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Updating...';
+
+            try {
+                const res = await api.post('/auth/change-password', {
+                    currentPassword: verifiedCurrentPassword,
+                    newPassword: newPwd
+                });
+
+                if (res.error) throw new Error(res.error);
+
+                if (res.token) localStorage.setItem('access_token', res.token);
+
+                showAlert('Password changed successfully!', 'success');
+                closePasswordModal();
+            } catch (err) {
+                alert(err.message || 'Failed to update password.');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Update Password';
+            }
+        }
+
+        async function saveProfile() {
+            showAlert('Saving...', 'info');
+            const data = {
+                name: document.getElementById('profile-name').value,
+                phone: document.getElementById('profile-phone').value,
+                bank_name: document.getElementById('profile-bank-name').value,
+                bank_account: document.getElementById('profile-bank-account').value,
+                bank_ifsc: document.getElementById('profile-bank-ifsc').value,
+                upi_id: document.getElementById('profile-upi-id').value
+            };
+
+            const result = await api.put('/auth/profile', data);
+            if (result.error) {
+                showAlert('Failed to save: ' + result.error, 'danger');
+            } else {
+                showAlert('Profile updated successfully!', 'success');
+                const cached = auth.getUser();
+                auth.user = { ...cached, ...result };
+                localStorage.setItem('user', JSON.stringify(auth.user));
+                
+                // Re-validate KYC section after saving bank details
+                validateKycSection();
+            }
+        }
+
+        // Handle KYC File Upload visually and submit to backend
+        const kycForm = document.getElementById('kyc-form');
+        if (kycForm) {
+            kycForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const fileInput = document.getElementById('profile-gov-id');
+                const file = fileInput.files[0];
+                
+                if (!file) {
+                    return showAlert('Please select a file to upload.', 'danger');
+                }
+
+                // Double check bank details before upload
+                const bankName = document.getElementById('profile-bank-name').value.trim();
+                const bankAcc = document.getElementById('profile-bank-account').value.trim();
+                const bankIfsc = document.getElementById('profile-bank-ifsc').value.trim();
+
+                if (!bankName || !bankAcc || !bankIfsc) {
+                    return showAlert('Please fill and save your bank details first.', 'danger');
+                }
+                
+                // 1MB Limit
+                if (file.size > 1024 * 1024) {
+                    return showAlert('File size exceeds 1MB limit. Please compress your image.', 'danger');
+                }
+                
+                const btn = document.getElementById('btn-upload-id');
+                btn.disabled = true;
+                btn.innerText = 'Uploading...';
+                showAlert('Uploading securely...', 'info');
+
+                const formData = new FormData();
+                formData.append('gov_id', file);
+
+                try {
+                    const token = localStorage.getItem('access_token');
+                    const res = await fetch(`${window.PEER_APP_BASE_PATH}/api/auth/kyc`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: formData
+                    });
+                    const result = await res.json();
+                    
+                    if (!res.ok) {
+                        showAlert(result.error || 'Upload failed', 'danger');
+                        btn.disabled = false;
+                        btn.innerText = 'Upload & Verify';
+                        return;
+                    }
+                    
+                    showAlert('KYC Document uploaded safely!', 'success');
+                    setTimeout(() => window.location.reload(), 1500);
+                } catch (err) {
+                    showAlert('Network error during upload.', 'danger');
+                    btn.disabled = false;
+                    btn.innerText = 'Upload & Verify';
+                }
+            });
+        }
+
+        async function requestDeletion() {
+            if (!confirm('Are you absolutely sure you want to request account deletion? This action cannot be undone by you.')) return;
+
+            const res = await api.post('/auth/delete');
+            if (res.error) {
+                showAlert('Request failed: ' + res.error, 'danger');
+            } else {
+                window.location.reload(); // Refresh to show pending state
+            }
+        }
+
+        function showAlert(msg, type) {
+            const box = document.getElementById('alert-box');
+            box.innerText = msg;
+            box.style.display = 'block';
+            box.style.background = type === 'success' ? 'rgba(34, 197, 94, 0.1)' : (type === 'info' ? '#f1f5f9' : '#fee2e2');
+            box.style.color = type === 'success' ? 'var(--primary)' : (type === 'info' ? '#64748b' : '#ef4444');
+            
+            if (type === 'success') {
+                setTimeout(() => box.style.display = 'none', 3000);
+            }
+        }
+
+        // Initialize
+        initProfile();
+    </script>
+</body>
+</html>

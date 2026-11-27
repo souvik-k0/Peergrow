@@ -1,0 +1,29 @@
+{
+  "name": "peergrow_app",
+  "version": "1.0.0",
+  "description": "Peergrow member platform backed by a local JSON database",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "nodemon backend/server.js",
+    "seed": "node backend/seeds/seed.js",
+    "seed:server-demo": "node backend/seeds/seedServerDemoAccounts.js",
+    "db:check": "node -e \"require('dotenv').config(); const db=require('./backend/config/database'); db.checkDatabase().then(() => { console.log(db.mode + ' database OK'); process.exit(0); }).catch(error => { console.error(error.message); process.exit(1); })\"",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "multer": "^2.1.1",
+    "mysql2": "^3.15.3",
+    "node-cron": "^4.2.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

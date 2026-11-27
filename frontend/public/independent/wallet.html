@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>My Wallet | Peergrow</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        .wealth-buddy-card {
+            background: #0f1f18;
+            border: 1.5px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 28px 24px;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+            color: #fff;
+        }
+        .wealth-buddy-card::before {
+            content: '';
+            position: absolute;
+            top: -60px; right: -60px;
+            width: 180px; height: 180px;
+            background: radial-gradient(circle, rgba(46, 213, 115, 0.18) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .wb-header { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+        .wb-icon { font-size: 2.2rem; line-height: 1; }
+        .wb-title { font-size: 1.3rem; font-weight: 700; color: #fff; }
+        .wb-subtitle { font-size: 0.82rem; color: rgba(255,255,255,0.55); margin-top: 2px; }
+        .wb-body { font-size: 0.9rem; color: rgba(255,255,255,0.7); margin: 14px 0 20px; line-height: 1.6; }
+        .wb-fee-pill {
+            display: inline-block;
+            background: rgba(46, 213, 115, 0.15);
+            color: #2ed573;
+            border: 1px solid rgba(46, 213, 115, 0.4);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 18px;
+        }
+        .wb-activate-btn {
+            background: linear-gradient(135deg, #2ed573, #1abc9c);
+            color: #000;
+            font-weight: 700;
+            border: none;
+            border-radius: 10px;
+            padding: 13px 28px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            width: 100%;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .wb-activate-btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+        .wb-activate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .wb-status-pending { background: #1c1400; border-color: #d97706; }
+        .wb-status-active  { background: #071a10; border-color: #16a34a; }
+        .wb-status-bar {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .wb-status-bar.pending  { background: #78350f; color: #fde68a; }
+        .wb-status-bar.active   { background: #14532d; color: #86efac; }
+        .wb-status-bar.inactive { background: rgba(100,100,120,0.2); color: rgba(255,255,255,0.55); }
+    </style>
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo"></div>
+            <nav>
+                <a href="/independent">📊 Overview</a>
+                <a href="/independent/wallet" class="active">💳 Wallet</a>
+                <a href="/independent/withdraw">💸 Withdraw</a>
+                <a href="/independent/transactions">📝 Transactions</a>
+                <a href="/independent/referrals">🔗 My Referrals</a>
+                <a href="/profile.html">👤 My Profile</a>
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="mobile-toggle">☰</button>
+                <h1>My Wallet</h1>
+            </header>
+
+            <div class="stats-grid" style="margin-bottom: 2rem;">
+                <div class="glass-card stat-card">
+                    <h4>Current Balance</h4>
+                    <div class="value" id="wallet-balance">$0.00</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <h4>Total Deposits</h4>
+                    <div class="value" id="total-deposits">$0.00</div>
+                </div>
+            </div>
+
+            <!-- Wealth Buddy Card (dynamic) -->
+            <div id="wealth-buddy-section" style="margin-bottom: 2rem;"></div>
+
+            <div class="grid-2">
+                <!-- Deposit Form -->
+                <div class="glass-card">
+                    <h3>Add Funds</h3>
+                    <p style="color: var(--gray); margin-bottom: 20px; font-size: 0.9rem;">Submit your payment details below. Once approved, your wallet will be updated.</p>
+                    <form id="deposit-form">
+                        <div class="form-group">
+                            <label for="amount">Amount ($) - Min $50</label>
+                            <input type="number" id="amount" step="0.01" min="50" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="paymentMethod">Payment Method</label>
+                            <select id="paymentMethod">
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="crypto_usdt">Crypto (USDT)</option>
+                                <option value="upi_gpay">UPI / GPay</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="transactionId">Transaction ID / Reference</label>
+                            <input type="text" id="transactionId" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="proofFile">Payment Proof (Optional)</label>
+                            <input type="file" id="proofFile" accept=".jpg, .jpeg, .png">
+                            <small style="color: var(--gray); display: block; margin-top: 5px;">Max file size: 2MB. Format: JPG or PNG.</small>
+                        </div>
+                        <button type="submit" class="btn-primary w-full mt-4" id="submit-btn" style="padding: 14px;">Submit Deposit Request</button>
+                    </form>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <!-- Payment QR -->
+                    <div class="glass-card" style="text-align: center;">
+                        <h3 style="margin-bottom: 15px;">Scan to Pay</h3>
+                        <img src="../images/QR.png" alt="Payment QR Code" style="max-width: 200px; border-radius: 8px; border: 2px solid var(--border);">
+                        <p style="margin-top: 10px; color: var(--gray); font-size: 0.9rem;">Scan this QR code with your UPI or Payment app to make a deposit.</p>
+                    </div>
+
+                    <!-- Deposit History -->
+                    <div class="glass-card">
+                        <h3>Deposit History</h3>
+                        <div class="table-responsive" style="margin-top: 20px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Note</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="deposit-history-table">
+                                    <!-- JS Injection -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Guard — independent role only
+        if (!auth.isAuthenticated() || auth.getUser().role !== 'independent') {
+            window.location.href = '../login.html';
+        }
+
+        let currentBalance = 0;
+        let buddyStatus = 'inactive';
+
+        function renderWealthBuddy(status) {
+            buddyStatus = status;
+            const section = document.getElementById('wealth-buddy-section');
+            if (status === 'active') {
+                section.innerHTML = `
+                    <div class="wealth-buddy-card wb-status-active">
+                        <div class="wb-header">
+                            <span class="wb-icon">🤝</span>
+                            <div>
+                                <div class="wb-title">Wealth Buddy</div>
+                                <div class="wb-subtitle">Your daily income engine</div>
+                            </div>
+                        </div>
+                        <div class="wb-status-bar active">
+                            <span>✅</span>
+                            <span>Wealth Buddy Active — You are earning daily income!</span>
+                        </div>
+                    </div>`;
+            } else if (status === 'pending') {
+                section.innerHTML = `
+                    <div class="wealth-buddy-card wb-status-pending">
+                        <div class="wb-header">
+                            <span class="wb-icon">🤝</span>
+                            <div>
+                                <div class="wb-title">Wealth Buddy</div>
+                                <div class="wb-subtitle">Your daily income engine</div>
+                            </div>
+                        </div>
+                        <div class="wb-status-bar pending">
+                            <span>⏳</span>
+                            <span>Activation Pending — Awaiting admin approval.</span>
+                        </div>
+                    </div>`;
+            } else {
+                const canAfford = currentBalance >= 50;
+                section.innerHTML = `
+                    <div class="wealth-buddy-card">
+                        <div class="wb-header">
+                            <span class="wb-icon">🤝</span>
+                            <div>
+                                <div class="wb-title">Wealth Buddy</div>
+                                <div class="wb-subtitle">Unlock your daily income stream</div>
+                            </div>
+                        </div>
+                        <div class="wb-body">
+                            Activate <strong style="color:#2ed573;">Wealth Buddy</strong> to start receiving your daily income.
+                            <br><br>
+                            <span style="color: ${canAfford ? '#2ed573' : '#f87171'}; font-weight:600;">
+                                Your balance: $${currentBalance.toFixed(2)} ${canAfford ? '✓' : '— Add $' + (50 - currentBalance).toFixed(2) + ' more to activate'}
+                            </span>
+                        </div>
+                        <div class="wb-fee-pill">One-Time Fee: $50.00</div>
+                        <button class="wb-activate-btn" id="wb-activate-btn" onclick="submitWealthBuddy()" ${!canAfford ? 'disabled' : ''}>
+                            ${canAfford ? '🚀 Activate Wealth Buddy — $50' : '⚠️ Insufficient Balance'}
+                        </button>
+                    </div>`;
+            }
+        }
+
+        async function submitWealthBuddy() {
+            const btn = document.getElementById('wb-activate-btn');
+            if (!btn) return;
+            if (!confirm('Activate Wealth Buddy for a one-time fee of $50?')) return;
+            btn.disabled = true;
+            btn.innerText = 'Submitting...';
+            try {
+                const res = await api.post('/wallet/wealth-buddy/request', {});
+                if (res.error) throw new Error(res.error);
+                renderWealthBuddy('pending');
+                alert('✅ Wealth Buddy request submitted! Pending admin approval.');
+                loadWalletData();
+            } catch (err) {
+                alert(err.message);
+                btn.disabled = false;
+                btn.innerText = '🚀 Activate Wealth Buddy — $50';
+            }
+        }
+
+        async function loadWalletData() {
+            try {
+                const wallet = await api.get('/wallet/balance');
+                const balanceVal = (wallet && !wallet.error) ? parseFloat(wallet.balance) : 0;
+                currentBalance = balanceVal;
+                document.getElementById('wallet-balance').innerText = `$${balanceVal.toFixed(2)}`;
+
+                const buddyRes = await api.get('/wallet/wealth-buddy/status');
+                renderWealthBuddy(buddyRes.wealth_buddy_status || 'inactive');
+
+                const deposits = await api.get('/wallet/deposits');
+                const table = document.getElementById('deposit-history-table');
+                table.innerHTML = '';
+                if (deposits.error) {
+                    table.innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--danger);">Failed to load history</td></tr>';
+                    return;
+                }
+                let totalDep = 0;
+                deposits.forEach(d => {
+                    if (d.status === 'approved') totalDep += parseFloat(d.amount);
+                    table.innerHTML += `
+                        <tr>
+                            <td data-label="Amount" style="font-weight: 600;">$${parseFloat(d.amount).toFixed(2)}</td>
+                            <td data-label="Status"><span class="status-badge badge-${safeToken(d.status)}">${escapeHtml(d.status)}</span></td>
+                            <td data-label="Note" style="font-size: 0.8rem; color: var(--gray);">${escapeHtml(d.rejection_reason || '-')}</td>
+                            <td data-label="Date" style="font-size: 0.8rem; color: var(--gray);">${new Date(d.created_at).toLocaleDateString()}</td>
+                        </tr>`;
+                });
+                document.getElementById('total-deposits').innerText = `$${totalDep.toFixed(2)}`;
+            } catch (err) { console.error(err); }
+        }
+
+        document.getElementById('deposit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submit-btn');
+            const originalText = btn.innerText;
+            try {
+                btn.disabled = true;
+                btn.innerText = 'Submitting...';
+                const formData = new FormData();
+                formData.append('amount', document.getElementById('amount').value);
+                formData.append('paymentMethod', document.getElementById('paymentMethod').value);
+                formData.append('transactionId', document.getElementById('transactionId').value);
+                const fileInput = document.getElementById('proofFile');
+                if (fileInput.files.length > 0) {
+                    const file = fileInput.files[0];
+                    if (file.size > 2 * 1024 * 1024) throw new Error('File size exceeds 2MB limit.');
+                    formData.append('proof', file);
+                }
+                const token = localStorage.getItem('access_token');
+                const response = await fetch(`${window.PEER_APP_BASE_PATH}/api/wallet/deposit`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    body: formData
+                });
+                const res = await response.json();
+                if (!response.ok) throw new Error(res.error || 'Failed to submit deposit');
+                alert('Deposit request submitted! Refreshing history...');
+                document.getElementById('deposit-form').reset();
+                loadWalletData();
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        });
+
+        loadWalletData();
+    </script>
+</body>
+</html>

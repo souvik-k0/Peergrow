@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Manage Users | Admin</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        .modal-content {
+            background: rgba(9, 13, 16, 0.95);
+            border: 1px solid var(--glass-border);
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            position: relative;
+            animation: slideUp 0.3s ease;
+            color: #f1f5f9;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gray);
+            font-size: 1.2rem;
+            transition: all 0.2s;
+        }
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        .detail-label {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+            margin-bottom: 4px;
+        }
+        .detail-value {
+            font-size: 1rem;
+            color: #ffffff;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+ 
+        /* Improved KYC Badges */
+        .kyc-status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 99px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            margin-left: 10px;
+            text-transform: uppercase;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            transition: all 0.2s ease;
+        }
+        .kyc-pending {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+        .kyc-rejected {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        .dot-pending {
+            background: #f59e0b;
+            box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
+            animation: pulse-kyc 2s infinite;
+        }
+        @keyframes pulse-kyc {
+            0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+
+        /* Search Bar Refinement */
+        .search-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .search-container svg {
+            position: absolute;
+            left: 14px;
+            color: #94a3b8;
+            pointer-events: none;
+        }
+        #search-input {
+            padding: 12px 15px 12px 42px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            min-width: 0;
+            width: 100%;
+            color: #1e293b;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+        #search-input::placeholder {
+            color: #94a3b8;
+        }
+        #search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.1);
+            background: #fff;
+        }
+
+
+    </style>
+</head>
+<body>
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="logo"><img src="../images/logo.svg" alt="Peergrow Logo" ></div>
+            <nav>
+                <a href="/admin">📊 Overview</a>
+                <a href="/admin/users" class="active">👥 User Management</a>
+                <a href="/admin/deposits">💰 Deposits</a>
+                <a href="/admin/withdrawals">💸 Withdrawals</a>
+                <a href="/admin/buddy">🤝 Wealth Buddy</a>
+                <a href="/admin/income">📈 Daily Income</a>
+                <a href="/admin/transactions">📝 Transactions</a>
+                <a href="/profile.html">👤 My Profile</a>
+            </nav>
+            <div class="mt-auto">
+                <a href="#" onclick="auth.logout()" style="color: var(--danger)">🚪 Logout</a>
+            </div>
+        </aside>
+
+        <main class="content has-search">
+            <header class="top-bar" style="display: flex; flex-direction: row; align-items: center; gap: 10px; box-sizing: border-box;">
+                <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+                    <button class="menu-toggle" id="mobile-toggle" style="margin: 0; padding: 0; height: auto; min-height: auto;">☰</button>
+                    <h1 style="margin: 0; font-size: 1rem; white-space: nowrap;">User Management</h1>
+                </div>
+                <div class="search-container">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="search-input" placeholder="Search by name, email, or PR ID..." onkeyup="filterUsers()">
+                </div>
+            </header>
+
+
+            <div class="glass-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User Details</th>
+                                <th>Role</th>
+                                <th>Parent</th>
+                                <th>Balance</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table">
+                            <!-- Content here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- User Profile Modal -->
+    <div id="user-modal" class="modal-overlay" onclick="if(event.target == this) closeUserModal()">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeUserModal()">×</button>
+            <div id="modal-user-details">
+                <!-- Infomation dynamic injection -->
+            </div>
+            <div style="margin-top: 30px; text-align: right;">
+                <button class="btn-outline" onclick="closeUserModal()" style="width: auto; padding: 10px 24px;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script>
+        // Robust Async Guard
+        async function checkAccess() {
+            if (!auth.isAuthenticated()) {
+                window.location.href = '../login.html';
+                return false;
+            }
+            let user = auth.getUser();
+            if (!user || user.role !== 'superadmin') {
+                user = await auth.refreshUser();
+                if (!user || user.role !== 'superadmin') {
+                    window.location.href = '../login.html';
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        let allUsers = [];
+
+        async function loadUsers(retry = 0) {
+            const tableBody = document.getElementById('users-table');
+            
+            // Wait for auth on fresh login
+            if (!auth.isAuthenticated() && retry < 3) {
+                console.log('[Users] Waiting for auth...');
+                await new Promise(r => setTimeout(r, 500));
+                return loadUsers(retry + 1);
+            }
+            
+            const users = await api.get('/admin/users');
+
+            if (users.error || !Array.isArray(users)) {
+                console.error('Failed to load users:', users.error);
+                tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--danger);">⚠️ Error loading users: ${escapeHtml(users.error || 'Invalid response')}</td></tr>`;
+                return;
+            }
+            
+            allUsers = users; // Cache for modal view
+            
+            if (users.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--gray);">No users found</td></tr>`;
+                return;
+            }
+
+            tableBody.innerHTML = '';
+            renderUsers(users);
+        }
+
+        function filterUsers() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const filtered = allUsers.filter(u => {
+                const searchString = `${u.name} ${u.email} ${u.member_id || ''} ${u.phone || ''}`.toLowerCase();
+                return searchString.includes(query);
+            });
+            renderUsers(filtered);
+        }
+
+        function renderUsers(usersToRender) {
+            const tableBody = document.getElementById('users-table');
+            tableBody.innerHTML = '';
+            
+            if (usersToRender.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--gray);">No matching users</td></tr>`;
+                return;
+            }
+
+            usersToRender.forEach(u => {
+                // wallets can be an object {balance} or array [{balance}] depending on query
+                const walletBalance = Array.isArray(u.wallets)
+                    ? (u.wallets.length > 0 ? u.wallets[0].balance : 0)
+                    : (u.wallets ? u.wallets.balance : 0);
+                const balance = parseFloat(walletBalance || 0).toFixed(2);
+                
+                // Parent logic: L1 (member) defaults to System Admin, ind_member shows their independent sponsor
+                const parent = u.parent
+                    ? escapeHtml(u.parent.name)
+                    : (u.role === 'member' ? 'System Admin' : '<span style="color: var(--gray)">-</span>');
+                
+                let roleLabel = escapeHtml(u.role.toUpperCase());
+                if (u.role === 'member') roleLabel = 'L1 Member';
+                else if (u.role === 'submember') roleLabel = 'L2 Member';
+                else if (u.role === 'independent') roleLabel = 'Independent L1';
+                else if (u.role === 'ind_member') roleLabel = 'Independent L2';
+
+                // Display payout summary
+                const bankSummary = u.bank_account 
+                    ? `<div style="font-size: 0.7rem; margin-top: 4px; color: #10b981; cursor: help;" title="UPI: ${escapeHtml(u.upi_id || 'N/A')}">💰 ${escapeHtml(u.bank_name || 'Bank')}: ${escapeHtml(u.bank_account)}</div>` 
+                    : '<div style="font-size: 0.7rem; margin-top: 4px; color: #94a3b8;">No bank details</div>';
+
+                // KYC Badge Logic
+                let kycBadge = '';
+                if (u.kyc_status === 'submitted') {
+                    kycBadge = `
+                        <div class="kyc-status-badge kyc-pending">
+                            <span class="status-dot dot-pending"></span>
+                            KYC Pending
+                        </div>`;
+                } else if (u.kyc_status === 'rejected') {
+                    kycBadge = `
+                        <div class="kyc-status-badge kyc-rejected">
+                            KYC Rejected
+                        </div>`;
+                }
+
+                const safeId = safeToken(u.id);
+                const row = `
+                    <tr>
+                        <td data-label="User Details">
+                            <div style="display: flex; align-items: center; margin-bottom: 4px;">
+                                <div style="font-weight: 600; font-size: 0.95rem; color: #f1f5f9;">${escapeHtml(u.name)}</div>
+                                ${kycBadge}
+                            </div>
+                            <div style="font-size: 0.75rem; color: var(--gray);">${escapeHtml(u.email || u.phone || '-')}</div>
+                            <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary); margin-top: 2px;">#${escapeHtml(u.member_id || 'Legacy Profile')}</div>
+                            ${bankSummary}
+                        </td>
+                        <td data-label="Role"><span class="status-badge" style="background: rgba(34, 197, 94, 0.1); color: var(--primary);">${roleLabel}</span></td>
+                        <td data-label="Parent">${parent}</td>
+                        <td data-label="Balance" style="font-weight: 700; color: var(--primary);">$${balance}</td>
+                        <td data-label="Status">
+                            <span class="status-badge badge-${safeToken(u.status)}">
+                                ${u.status === 'pending_deletion' ? 'Requested Deletion' : escapeHtml(u.status)}
+                            </span>
+                        </td>
+                        <td data-label="Action">
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn-outline" style="padding: 6px 12px; font-size: 0.8rem;" 
+                                    onclick="viewUser('${safeId}')">
+                                    📊 View
+                                </button>
+                                <button class="btn-outline" style="padding: 6px 12px; font-size: 0.8rem;" 
+                                    onclick="toggleStatus('${safeId}')">
+                                    ${u.status === 'active' ? 'Deactivate' : 'Activate'}
+                                </button>
+                                ${u.role !== 'superadmin' ? `
+                                <button class="btn-danger" style="padding: 6px 12px; font-size: 0.8rem; background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2);" 
+                                    onclick="deleteAccount('${safeId}')">
+                                    🗑️ Delete
+                                </button>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        function viewUser(userId) {
+            const u = allUsers.find(user => user.id === userId);
+            if (!u) return;
+
+            const modal = document.getElementById('user-modal');
+            const detailsDiv = document.getElementById('modal-user-details');
+
+            const walletBalance = Array.isArray(u.wallets)
+                ? (u.wallets.length > 0 ? u.wallets[0].balance : 0)
+                : (u.wallets ? u.wallets.balance : 0);
+            const balance = parseFloat(walletBalance || 0).toFixed(2);
+            
+            let roleLabel = escapeHtml(u.role.toUpperCase());
+            if (u.role === 'member') roleLabel = 'L1 MEMBER';
+            else if (u.role === 'submember') roleLabel = 'L2 MEMBER';
+            else if (u.role === 'independent') roleLabel = 'INDEPENDENT L1';
+            else if (u.role === 'ind_member') roleLabel = 'INDEPENDENT L2';
+
+            const safeId = safeToken(u.id);
+
+            detailsDiv.innerHTML = `
+                <div style="text-align: center; margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px solid var(--glass-border);">
+                    <div style="width: 60px; height: 60px; background: rgba(34, 197, 94, 0.1); color: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 15px;">👤</div>
+                    <h2 style="margin: 0; font-size: 1.25rem;">${escapeHtml(u.name)}</h2>
+                    <div style="margin-top: 5px;">
+                        <span style="font-size: 0.8rem; font-weight: 700; color: var(--light); margin-right: 10px;">ID: ${escapeHtml(u.member_id || 'N/A')}</span>
+                        <span class="status-badge" style="background: rgba(34, 197, 94, 0.1); color: var(--primary);">${roleLabel}</span>
+                        <span class="status-badge badge-${safeToken(u.status === 'pending_deletion' ? 'pending' : u.status)}" style="margin-left: 5px;">
+                            ${u.status === 'pending_deletion' ? 'Requested Deletion' : escapeHtml(u.status)}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="modal-grid-2" style="margin-bottom: 25px;">
+                    <div>
+                        <div class="detail-label">Email Address</div>
+                        <div class="detail-value" style="word-break: break-word;">${escapeHtml(u.email || 'N/A')}</div>
+                    </div>
+                    <div>
+                        <div class="detail-label">Phone Number</div>
+                        <div class="detail-value">${escapeHtml(u.phone || 'N/A')}</div>
+                    </div>
+                    <div>
+                        <div class="detail-label">Current Balance</div>
+                        <div class="detail-value" style="color: var(--primary); font-size: 1.25rem;">$${balance}</div>
+                    </div>
+                    <div>
+                        <div class="detail-label">Parent / Sponsor</div>
+                        <div class="detail-value">${u.parent ? escapeHtml(u.parent.name) : (u.role === 'member' ? 'System Admin' : '-')}</div>
+                    </div>
+                </div>
+
+                <div style="background: rgba(255,255,255,0.03); border-radius: 12px; padding: 18px; border: 1px solid var(--glass-border);">
+                    <h3 style="margin: 0 0 15px 0; font-size: 0.85rem; color: #94a3b8; letter-spacing: 0.05em;">🏛️ BANK & PAYMENT DETAILS</h3>
+                    <div class="modal-grid-2">
+                        <div>
+                            <div class="detail-label">Bank Name</div>
+                            <div class="detail-value" style="margin-bottom: 0;">${escapeHtml(u.bank_name || '-')}</div>
+                        </div>
+                        <div>
+                            <div class="detail-label">Account Number</div>
+                            <div class="detail-value" style="margin-bottom: 0; word-break: break-all;">${escapeHtml(u.bank_account || '-')}</div>
+                        </div>
+                        <div>
+                            <div class="detail-label">IFSC Code</div>
+                            <div class="detail-value" style="margin-bottom: 0;">${escapeHtml(u.bank_ifsc || '-')}</div>
+                        </div>
+                        <div>
+                            <div class="detail-label">UPI ID</div>
+                            <div class="detail-value" style="margin-bottom: 0; word-break: break-all;">${escapeHtml(u.upi_id || '-')}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KYC Section -->
+                <div style="background: rgba(255,255,255,0.02); border-radius: 12px; padding: 18px; border: 1px dashed var(--glass-border); margin-top: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3 style="margin: 0; font-size: 0.85rem; color: #94a3b8; letter-spacing: 0.05em;">🆔 KYC GOVERNMENT ID</h3>
+                        <span class="status-badge badge-${safeToken(u.kyc_status === 'approved' ? 'active' : (u.kyc_status === 'rejected' ? 'rejected' : 'pending'))}">${escapeHtml((u.kyc_status || 'PENDING').toUpperCase())}</span>
+                    </div>
+                    
+                    ${u.gov_id_url ? `
+                        <div style="margin-bottom: 15px;">
+                            <a id="kyc-img-link" href="#" target="_blank" rel="noopener">
+                                <img id="kyc-img-preview" alt="KYC Document" style="max-width: 100%; max-height: 200px; border-radius: 8px; border: 1px solid var(--glass-border); object-fit: contain;">
+                            </a>
+                        </div>
+                        ${u.kyc_status !== 'approved' ? `
+                            <div style="display: flex; gap: 10px;">
+                                <button class="btn-primary" style="flex: 1; padding: 10px; font-size: 0.85rem;" onclick="updateKyc('${safeId}', 'approved')">✅ Approve KYC</button>
+                                <button class="btn-danger" style="flex: 1; padding: 10px; font-size: 0.85rem; background: #ef4444;" onclick="updateKyc('${safeId}', 'rejected')">❌ Reject KYC</button>
+                            </div>
+                        ` : ''}
+                    ` : `
+                        <p style="font-size: 0.85rem; color: #94a3b8; margin: 0; text-align: center; padding: 20px;">No document uploaded yet</p>
+                    `}
+                </div>
+            `;
+
+            if (u.gov_id_url) {
+                const imgEl = document.getElementById('kyc-img-preview');
+                const linkEl = document.getElementById('kyc-img-link');
+                api.loadProtectedMedia(u.gov_id_url, imgEl, linkEl);
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        function closeUserModal() {
+            document.getElementById('user-modal').style.display = 'none';
+        }
+
+        async function toggleStatus(userId) {
+            const u = allUsers.find(user => user.id === userId);
+            if (!u) return;
+            const newStatus = u.status === 'active' ? 'inactive' : 'active';
+            if (confirm(`Are you sure you want to change status to ${newStatus}?`)) {
+                try {
+                    const res = await api.post('/admin/user-status', { userId, status: newStatus });
+                    if (res.error) throw new Error(res.error);
+                    loadUsers();
+                } catch (err) { alert(err.message); }
+            }
+        }
+
+        async function updateKyc(userId, action) {
+            let reason = null;
+            if (action === 'rejected') {
+                reason = prompt('Reason for rejection (e.g. Blur image, Invalid ID):');
+                if (!reason) return; // cancelled
+            }
+
+            if (!confirm(`Are you sure you want to ${action} this KYC document?`)) return;
+
+            try {
+                const res = await api.post('/admin/kyc-status', { userId, action, reason });
+                if (res.error) throw new Error(res.error);
+                alert(`KYC ${action} successfully!`);
+                closeUserModal();
+                loadUsers();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        async function deleteAccount(userId) {
+            const u = allUsers.find(user => user.id === userId);
+            const userName = u ? u.name : 'this user';
+            if (confirm(`Are you sure you want to delete account "${userName}"? \n\nTheir active balance will be zeroed, but financial records will be preserved for platform accounting. This will permanently block their access.`)) {
+                try {
+                    const res = await api.delete(`/admin/user/${userId}`);
+                    if (res.error) throw new Error(res.error);
+                    alert(res.message);
+                    loadUsers();
+                } catch (err) { alert(err.message); }
+            }
+        }
+
+        // 10s Polling for Real-time Feel
+        setInterval(loadUsers, 10000);
+
+        async function init() {
+            const hasAccess = await checkAccess();
+            if (hasAccess) {
+                await loadUsers();
+            }
+        }
+
+        init();
+    </script>
+
+</body>
+</html>
